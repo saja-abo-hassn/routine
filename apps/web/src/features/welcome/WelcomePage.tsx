@@ -42,14 +42,9 @@ export function WelcomePage() {
       </div>
 
       {/* Top Bar */}
-      <header className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5 py-5 sm:px-8">
-        <div aria-hidden="true" />
-        <div className="justify-self-center">
-          <BrandLogo size="md" />
-        </div>
-        <div className="justify-self-end">
-          <LanguageSwitcher />
-        </div>
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+        <BrandLogo size="md" />
+        <LanguageSwitcher />
       </header>
 
       {/* Single-Viewport Centered Welcome Canvas */}
@@ -60,15 +55,13 @@ export function WelcomePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          <GlassCard className="px-6 py-8 text-center sm:px-12 sm:py-10">
+          <GlassCard className="px-6 py-9 text-center sm:px-12 sm:py-12">
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: reduceMotion ? 0 : 0.35 }}
-              className="mb-3 flex flex-col items-center gap-3"
+              className="mb-5 flex justify-center"
             >
-              <BrandLogo size="xl" />
-
               <span className="inline-flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--color-primary-soft)]/70 px-4 py-1.5 text-xs font-semibold text-[var(--color-primary)]">
                 <span
                   className="h-2 w-2 rounded-full bg-[var(--color-accent)]"

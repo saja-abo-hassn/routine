@@ -32,7 +32,7 @@ describe('WelcomePage', () => {
 
     expect(screen.getByText('hello')).toHaveClass('font-script');
     const logos = screen.getAllByRole('img', { name: 'Routine' });
-    expect(logos).toHaveLength(2);
+    expect(logos).toHaveLength(1);
     for (const logo of logos) {
       expect(logo).toHaveAttribute('src', '/logo.png');
     }
@@ -60,7 +60,7 @@ describe('WelcomePage', () => {
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
     expect(screen.getByText('أهلاً')).toHaveClass('font-script');
-    expect(screen.getAllByRole('img', { name: 'Routine' })).toHaveLength(2);
+    expect(screen.getAllByRole('img', { name: 'Routine' })).toHaveLength(1);
     expect(screen.queryByText('روتين')).not.toBeInTheDocument();
     expect(
       screen.getByText('أهلاً بك، هذا الموقع يساعدك على توضيح أهدافك وتحقيقها.'),
