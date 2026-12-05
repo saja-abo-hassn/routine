@@ -1,0 +1,58 @@
+{
+  "greeting": "Hello, {{name}}",
+  "headline": "Let's start building your personal goals and daily routine",
+  "subtitle": "Track your five life pillars, organize your hours, and keep your monthly streak glowing.",
+  "loading": "Loading your workspace...",
+  "errorLoading": "Could not load your dashboard summary. Please try again.",
+  "retry": "Retry",
+  "dueReminders": {
+    "title": "Upcoming Reminders",
+    "dismiss": "Dismiss"
+  },
+  "cards": {
+    "openWorkspace": "Open Space",
+    "monthlyCredits": "{{count}} routine credits this month",
+    "health": {
+      "title": "Health & Fitness",
+      "description": "Meals (3 + 2), workouts, body metrics & monthly weight progress",
+      "mealsLabel": "Today's Meals",
+      "workoutsLabel": "Weekly Workouts",
+      "weightLabel": "Monthly Delta"
+    },
+    "work": {
+      "title": "Work & Focus",
+      "description": "Interactive calendar, daily tasks, appointments & smart reminders",
+      "tasksLabel": "Today's Tasks",
+      "appointmentsLabel": "Appointments",
+      "remindersLabel": "Due Reminders"
+    },
+    "spiritual": {
+      "title": "Spiritual Space",
+      "description": "Morning, evening & sleep Adhkar, Quran tracker & Ayah journal",
+      "adhkarLabel": "Adhkar Sets",
+      "quranLabel": "Quran Today",
+      "reflectionsLabel": "Reflections"
+    },
+    "selfCare": {
+      "title": "Self-Care",
+      "description": "Custom skincare, haircare & bodycare routines plus hydration",
+      "routinesLabel": "Daily Steps",
+      "waterLabel": "Water Intake"
+    },
+    "culture": {
+      "title": "Culture & Growth",
+      "description": "Currently reading books, takeaways, articles wishlist & podcasts",
+      "readingLabel": "Reading Now",
+      "wishlistLabel": "Want to Read",
+      "podcastsLabel": "Podcasts Done"
+    }
+  },
+  "routinePreview": {
+    "title": "Today's Daily Routine",
+    "completedCount": "{{completed}} of {{total}} time-blocks completed",
+    "empty": "No time-blocks scheduled for today yet.",
+    "streakTitle": "Monthly Activity Chain",
+    "streakChain": "{{days}} day streak",
+    "litDays": "{{count}} lit days this month"
+  }
+}

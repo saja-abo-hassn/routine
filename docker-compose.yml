@@ -1,0 +1,24 @@
+name: routine
+
+services:
+  mongodb:
+    image: mongo:7
+    ports:
+      - '${MONGO_PORT:-27017}:27017'
+    volumes:
+      - routine_mongo_data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping").ok']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '${SMTP_PORT:-1025}:1025'
+      - '8025:8025'
+
+volumes:
+  routine_mongo_data:

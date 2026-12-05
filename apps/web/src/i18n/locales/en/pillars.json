@@ -1,0 +1,273 @@
+{
+  "backToDashboard": "Back to Dashboard",
+  "common": {
+    "save": "Save Changes",
+    "saving": "Saving...",
+    "add": "Add",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "completed": "Completed",
+    "pending": "Pending",
+    "notes": "Notes",
+    "optional": "Optional",
+    "all": "All",
+    "noEntries": "No entries yet."
+  },
+  "health": {
+    "title": "Health & Fitness",
+    "subtitle": "Nourish your body, customize workouts, and track monthly weight progress.",
+    "tabs": {
+      "meals": "Daily Meals (3+2)",
+      "workouts": "Workouts",
+      "metrics": "Metrics & Weight"
+    },
+    "metrics": {
+      "title": "Body Metrics & Ideal Goal",
+      "heightCm": "Height (cm)",
+      "currentWeightKg": "Current Weight (kg)",
+      "targetWeightKg": "Target Weight (kg)",
+      "workoutDaysPerWeek": "Workout Days / Week",
+      "preferredTypes": "Preferred Workout Types",
+      "idealRange": "Healthy Ideal Range",
+      "bmi": "Current BMI",
+      "toGoal": "To Target",
+      "saved": "Body metrics updated"
+    },
+    "weight": {
+      "title": "Monthly Weight Progress",
+      "logWeight": "Log Weight",
+      "weightKg": "Weight (kg)",
+      "date": "Date",
+      "notePlaceholder": "e.g., Morning check-in",
+      "monthlyChange": "Monthly Change",
+      "baseline": "Month Baseline",
+      "gain": "Gain",
+      "loss": "Loss",
+      "steady": "Steady",
+      "empty": "Log weight check-ins to visualize your monthly trend."
+    },
+    "meals": {
+      "title": "Daily Meal Planner",
+      "progress": "{{completed}} / {{total}} meals completed",
+      "addFoodPlaceholder": "Add healthy food item (e.g., Oats & berries)",
+      "saveDay": "Save Day's Meals",
+      "slots": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "snack1": "Morning Snack",
+        "snack2": "Evening Snack"
+      }
+    },
+    "workouts": {
+      "title": "Workout Tracker",
+      "weeklyGoal": "{{completed}} of {{target}} days this week",
+      "remaining": "{{count}} days left for your weekly goal",
+      "goalMet": "Weekly workout goal achieved!",
+      "logTitle": "Add Workout",
+      "workoutTitle": "Workout Title",
+      "workoutTitlePlaceholder": "e.g., 30-min Brisk Walk",
+      "type": "Workout Type",
+      "duration": "Duration (min)",
+      "videoUrl": "Workout Video Link (optional)",
+      "videoUrlPlaceholder": "https://youtube.com/watch?v=...",
+      "invalidVideoUrl": "Please enter a valid http:// or https:// video URL",
+      "watchVideo": "Watch Workout",
+      "markDone": "Already completed",
+      "types": {
+        "strength": "Strength",
+        "cardio": "Cardio",
+        "walking": "Walking",
+        "pilates": "Pilates",
+        "yoga": "Yoga",
+        "hiit": "HIIT",
+        "other": "Other"
+      }
+    }
+  },
+  "work": {
+    "title": "Work & Focus",
+    "subtitle": "Plan dates on your calendar, manage daily tasks, and set smart reminders.",
+    "calendarTitle": "Monthly Calendar",
+    "selectedDate": "Schedule for {{date}}",
+    "legend": {
+      "today": "Today",
+      "tasks": "Tasks",
+      "appointments": "Appointments"
+    },
+    "daySummary": "{{date}}: {{tasks}} tasks, {{appointments}} appointments",
+    "tasks": {
+      "title": "Daily Tasks",
+      "newPlaceholder": "Add a focused work task...",
+      "dueTime": "Due Time",
+      "priority": "Priority",
+      "priorities": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "empty": "No tasks scheduled for this date."
+    },
+    "appointments": {
+      "title": "Appointments & Smart Reminders",
+      "add": "Schedule Appointment",
+      "apptTitle": "Appointment Title",
+      "date": "Appointment Date",
+      "startTime": "Start",
+      "endTime": "End",
+      "location": "Location or Link",
+      "reminderLead": "Remind Me",
+      "channel": "Channel",
+      "channels": {
+        "in_app": "In-App",
+        "email": "Email",
+        "both": "Both"
+      },
+      "leads": {
+        "0": "At event time",
+        "5": "5 min before",
+        "10": "10 min before",
+        "15": "15 min before",
+        "30": "30 min before",
+        "60": "1 hour before",
+        "1440": "1 day before"
+      },
+      "empty": "No appointments on this date."
+    }
+  },
+  "spiritual": {
+    "title": "Spiritual Space",
+    "subtitle": "Anchor your day with authentic Adhkar, Quran engagement, and Ayah reflections.",
+    "tabs": {
+      "adhkar": "Daily Adhkar",
+      "quran": "Quran Tracker",
+      "journal": "Ayah Journal"
+    },
+    "adhkar": {
+      "morning": "Morning Adhkar",
+      "evening": "Evening Adhkar",
+      "sleep": "Sleep Adhkar",
+      "tap": "Tap (+1)",
+      "complete": "Complete",
+      "reset": "Reset",
+      "completedBadge": "Completed"
+    },
+    "quran": {
+      "title": "Daily Quran Progress",
+      "surahNumber": "Surah #",
+      "surahName": "Surah Name",
+      "fromAyah": "From Ayah",
+      "toAyah": "To Ayah",
+      "dimensions": {
+        "read": "Read",
+        "memorized": "Memorized",
+        "understood": "Understood / Reflected"
+      },
+      "logEntry": "Log Quran Progress",
+      "empty": "Log your daily Quran reading, memorization, or reflection."
+    },
+    "journal": {
+      "title": "Ayah Reflection Journal",
+      "surahName": "Surah Name",
+      "ayahNumber": "Ayah #",
+      "ayahText": "Ayah Text (optional)",
+      "reflection": "Your Reflection",
+      "reflectionPlaceholder": "What touched your heart or what lesson did you reflect on?",
+      "favorite": "Favorite",
+      "favoritesOnly": "Favorites only",
+      "saveReflection": "Save Reflection",
+      "empty": "Write your first reflection on an Ayah that moved you."
+    }
+  },
+  "selfCare": {
+    "title": "Self-Care",
+    "subtitle": "Build mindful skincare, haircare & bodycare rituals and stay hydrated.",
+    "water": {
+      "title": "Daily Water Intake",
+      "consumed": "{{consumed}} / {{target}} ml",
+      "remaining": "{{remaining}} ml left today",
+      "goalReached": "Daily hydration goal reached!",
+      "targetMl": "Daily Target (ml)",
+      "updateTarget": "Update Target",
+      "quickAdd": "+{{ml}} ml",
+      "customMl": "Custom ml",
+      "undo": "Undo Last"
+    },
+    "routines": {
+      "title": "Custom Care Routines",
+      "todayChecklist": "Today's Care Checklist",
+      "builderTitle": "Create Custom Routine",
+      "routineName": "Routine Title",
+      "routineNamePlaceholder": "e.g., Evening Glass-Skin Ritual",
+      "category": "Category",
+      "categories": {
+        "skincare": "Skincare",
+        "haircare": "Haircare",
+        "bodycare": "Bodycare"
+      },
+      "frequency": "Schedule",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "steps": "Steps",
+      "stepPlaceholder": "Step description (e.g., Gentle cleanser)",
+      "addStep": "Add Step",
+      "timeSlot": {
+        "am": "AM",
+        "pm": "PM",
+        "any": "Any"
+      },
+      "empty": "Create your first skincare, haircare, or bodycare routine."
+    }
+  },
+  "culture": {
+    "title": "Culture & Growth",
+    "subtitle": "Track books, capture insights, save articles, and organize inspiring podcasts.",
+    "tabs": {
+      "books": "Reading Tracker",
+      "articles": "Articles Wishlist",
+      "podcasts": "Podcasts Hub"
+    },
+    "books": {
+      "addBook": "Add Book",
+      "title": "Book Title",
+      "author": "Author",
+      "totalPages": "Total Pages",
+      "currentPage": "Current Page",
+      "status": "Shelf",
+      "statuses": {
+        "reading": "Currently Reading",
+        "want_to_read": "Want to Read",
+        "completed": "Completed"
+      },
+      "takeaways": "Book Takeaways",
+      "addTakeawayPlaceholder": "Record a key lesson or quote...",
+      "pageOptional": "Page #",
+      "saveNote": "Save Note",
+      "empty": "Add a book you are reading or want to read next."
+    },
+    "articles": {
+      "addArticle": "Save Article",
+      "title": "Article Title",
+      "url": "Article URL (optional)",
+      "source": "Source / Publication",
+      "statuses": {
+        "want_to_read": "Want to Read",
+        "completed": "Read"
+      },
+      "empty": "Your reading wishlist is empty."
+    },
+    "podcasts": {
+      "addPodcast": "Add Episode",
+      "showName": "Podcast Show",
+      "episodeTitle": "Episode Title",
+      "episodeUrl": "Episode Link (optional)",
+      "duration": "Minutes",
+      "takeaways": "Episode Takeaways",
+      "statuses": {
+        "to_listen": "To Listen",
+        "completed": "Completed"
+      },
+      "empty": "No podcast episodes saved yet."
+    }
+  }
+}

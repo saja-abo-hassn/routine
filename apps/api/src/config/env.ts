@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+const TEST_ACCESS_SECRET = 'test_access_secret_minimum_32_characters_long';
+const TEST_REFRESH_SECRET = 'test_refresh_secret_minimum_32_characters_long';
+
+const EnvironmentSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    MONGODB_URI: z
+      .string()
+      .trim()
+      .refine(
+        (value) => value.startsWith('mongodb://') || value.startsWith('mongodb+srv://'),
+        'MONGODB_URI must start with mongodb:// or mongodb+srv://',
+      )
+      .default('mongodb://127.0.0.1:27017/routine'),
+    JWT_ACCESS_SECRET: z.string().min(32).optional(),
+    JWT_REFRESH_SECRET: z.string().min(32).optional(),
+    JWT_ACCESS_EXPIRES_IN: z.string().min(2).default('15m'),
+    JWT_REFRESH_EXPIRES_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    SMTP_HOST: z.string().trim().default('127.0.0.1'),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    SMTP_USER: z.string().optional().default(''),
+    SMTP_PASS: z.string().optional().default(''),
+    SMTP_FROM: z.string().trim().default('Routine <no-reply@routine.local>'),
+    PASSWORD_RESET_EXPIRES_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
+  })
+  .transform((raw, ctx) => {
+    const isTest = raw.NODE_ENV === 'test';
+    const accessSecret = raw.JWT_ACCESS_SECRET ?? (isTest ? TEST_ACCESS_SECRET : undefined);
+    const refreshSecret = raw.JWT_REFRESH_SECRET ?? (isTest ? TEST_REFRESH_SECRET : undefined);
+
+    if (!accessSecret) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'JWT_ACCESS_SECRET (at least 32 characters) is required outside test mode',
+      });
+    }
+    if (!refreshSecret) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET (at least 32 characters) is required outside test mode',
+      });
+    }
+
+    return {
+      ...raw,
+      JWT_ACCESS_SECRET: accessSecret ?? TEST_ACCESS_SECRET,
+      JWT_REFRESH_SECRET: refreshSecret ?? TEST_REFRESH_SECRET,
+    };
+  });
+
+export type Environment = z.infer<typeof EnvironmentSchema>;
+
+export function parseEnv(source: Record<string, string | undefined> = process.env): Environment {
+  return EnvironmentSchema.parse(source);
+}
+
+export const env = parseEnv();

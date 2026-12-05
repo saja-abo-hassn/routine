@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --color-primary: #5b21b6;
+  --color-primary-vivid: #6d28d9;
+  --color-primary-hover: #4c1d95;
+  --color-primary-soft: #ede9fe;
+
+  --color-accent: #db2777;
+  --color-accent-vivid: #ec4899;
+  --color-accent-soft: #fce7f3;
+
+  --bg-surface: #ffffff;
+  --bg-canvas: #f8f7fc;
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(109, 40, 217, 0.12);
+
+  --text-primary: #1e1b4b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --color-success: #059669;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+
+  --gradient-brand: linear-gradient(135deg, #5b21b6 0%, #9333ea 52%, #db2777 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(91, 33, 182, 0.08) 0%, rgba(219, 39, 119, 0.08) 100%);
+
+  --shadow-card: 0 14px 38px -12px rgba(91, 33, 182, 0.12);
+  --shadow-glow: 0 12px 30px -8px rgba(109, 40, 217, 0.3);
+
+  /* Compatibility aliases for shared layout utilities */
+  --color-brand: var(--color-primary);
+  --color-on-brand: #ffffff;
+  --color-brand-soft: var(--color-primary-vivid);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-text: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-border: rgba(109, 40, 217, 0.14);
+  --color-shadow: 91 33 182 / 0.12;
+  --radius-card: 1.25rem;
+}
+
+@theme {
+  --color-primary: #5b21b6;
+  --color-primary-vivid: #6d28d9;
+  --color-primary-soft: #ede9fe;
+  --color-accent: #db2777;
+  --color-accent-vivid: #ec4899;
+  --color-accent-soft: #fce7f3;
+  --color-canvas: #f8f7fc;
+  --color-surface: #ffffff;
+  --color-ink: #1e1b4b;
+  --color-muted: #64748b;
+  --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+  --font-script-en: 'Pacifico', cursive;
+  --font-script-ar: 'Aref Ruqaa', serif;
+}

@@ -1,0 +1,66 @@
+{
+  "daily": {
+    "title": "Daily Routine & Hourly Planner",
+    "subtitle": "Plan your hours and link blocks to your five life pillars.",
+    "progressLabel": "{{completed}} of {{total}} completed",
+    "addBlock": "Add Time-Block",
+    "editBlock": "Edit Time-Block",
+    "saveTemplate": "Save as Daily Template",
+    "templateSaved": "Daily template updated — future days will auto-populate with these blocks.",
+    "templateModalTitle": "Recurring Daily Template",
+    "templateModalHint": "Save your current blocks as your recurring daily baseline, or customize them below.",
+    "emptyTitle": "Your day is a blank canvas",
+    "emptyMessage": "Add hourly blocks below to organize work, meals, worship, self-care, and reading.",
+    "creditedBanner": "Credited to {{pillar}}!",
+    "creditedBadge": "Credited",
+    "form": {
+      "title": "Activity Title",
+      "titlePlaceholder": "e.g., Deep Work Sprint or Morning Walk",
+      "startTime": "Start Time",
+      "endTime": "End Time",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Focus cues or quick reminder...",
+      "linkedPillar": "Link to Life Pillar",
+      "linkedAction": "Activity Type",
+      "save": "Save Block",
+      "update": "Update Block",
+      "cancel": "Cancel",
+      "invalidTimeRange": "End time must be after start time"
+    },
+    "pillars": {
+      "none": "General (No Pillar)",
+      "health": "Health & Fitness",
+      "work": "Work & Focus",
+      "spiritual": "Spiritual Space",
+      "self_care": "Self-Care",
+      "culture": "Culture & Growth"
+    },
+    "actions": {
+      "general": "General Habit",
+      "workout": "Workout Session",
+      "meal": "Healthy Meal",
+      "task": "Work Task",
+      "adhkar": "Daily Adhkar",
+      "quran": "Quran Time",
+      "care": "Care Routine",
+      "water": "Hydration (+250ml)",
+      "reading": "Reading Session",
+      "podcast": "Podcast Listening"
+    }
+  },
+  "streak": {
+    "title": "Monthly Streak & Activity Chain",
+    "subtitle": "Complete at least one daily routine block to light up each day.",
+    "activeBadge": "Active Month",
+    "archivedBadge": "Archived",
+    "currentChain": "Current Chain",
+    "longestChain": "Longest Chain",
+    "litDays": "Lit Days",
+    "daysUnit": "{{count}}d",
+    "milestoneBadge": "Milestone: {{count}}-day chain!",
+    "dayTooltip": "{{date}}: {{completed}}/{{total}} blocks completed",
+    "pillarGrowthTitle": "Monthly Pillar Growth Credits",
+    "monthSelectorLabel": "Select Month",
+    "resetNote": "Each month starts a fresh chain on the 1st while keeping past months archived."
+  }
+}

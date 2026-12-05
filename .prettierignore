@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+pnpm-lock.yaml
+*.woff2
+.agents/
+.specify/
+specs/
+PROJECT-PLAN.md
+apps/api/src/generated/

@@ -1,0 +1,47 @@
+{
+  "brand": "Routine",
+  "tagline": "Your personal clarity, routine, and consistency space.",
+  "navigation": {
+    "dashboard": "Dashboard",
+    "routine": "Your Routine",
+    "health": "Health & Fitness",
+    "work": "Work & Focus",
+    "faith": "Spiritual Space",
+    "spiritual": "Spiritual Space",
+    "selfCare": "Self-Care",
+    "culture": "Culture & Growth",
+    "mainLabel": "Main navigation",
+    "mobileLabel": "Mobile navigation"
+  },
+  "footer": "All Rights Reserved © Eng. Saja Mohammed Abu Hasan",
+  "controls": {
+    "language": "Language",
+    "switchLanguage": "العربية",
+    "signOut": "Sign Out"
+  },
+  "welcome": {
+    "eyebrow": "Goal Setting & Daily Routine",
+    "scriptGreeting": "hello",
+    "title": "Welcome to Routine",
+    "message": "Hello, this is a website helping you clarify your goals and achieve them.",
+    "subtitle": "Organize your five life pillars, build intentional daily time-blocks, and light up every consistent day.",
+    "start": "Start Setting Your Goals",
+    "signIn": "Sign In",
+    "pillarsPreview": {
+      "health": "Health & Fitness",
+      "work": "Work & Focus",
+      "spiritual": "Spiritual Space",
+      "selfCare": "Self-Care",
+      "culture": "Culture & Growth"
+    }
+  },
+  "workspace": {
+    "title": "Your routine, one step at a time",
+    "greeting": "Let's start building your personal goals and daily routine",
+    "comingSoon": "This workspace module is coming next."
+  },
+  "auth": {
+    "register": "Create your account",
+    "login": "Sign in"
+  }
+}
