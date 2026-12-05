@@ -8,6 +8,7 @@ const EnvironmentSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    ADDITIONAL_WEB_ORIGINS: z.string().optional().default(''),
     MONGODB_URI: z
       .string()
       .trim()
@@ -60,8 +61,23 @@ const EnvironmentSchema = z
 
 export type Environment = z.infer<typeof EnvironmentSchema>;
 
+export function parseAllowedOrigins(webOrigin: string, additionalOrigins = ''): string[] {
+  const extras = additionalOrigins
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+  return Array.from(new Set([webOrigin, ...extras]));
+}
+
 export function parseEnv(source: Record<string, string | undefined> = process.env): Environment {
   return EnvironmentSchema.parse(source);
 }
 
-export const env = parseEnv();
+let cachedEnv: Environment | null = null;
+
+export function getEnv(): Environment {
+  if (!cachedEnv) {
+    cachedEnv = parseEnv();
+  }
+  return cachedEnv;
+}

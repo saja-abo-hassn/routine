@@ -6,20 +6,25 @@ import { registerRoutes, type RouteDependencies } from './routes/index.js';
 import { ApiError } from './utils/api-error.js';
 
 export interface AppOptions extends RouteDependencies {
-  webOrigin: string;
+  webOrigin: string | string[];
   healthCheck?: RequestHandler;
   enableRequestLogger?: boolean;
+  ensureDatabase?: RequestHandler;
 }
 
 export function createApp(options: AppOptions): Express {
   const app = express();
 
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   if (options.enableRequestLogger ?? true) {
     app.use(requestLogger);
   }
   app.use(...createSecurityMiddleware(options.webOrigin));
   app.use(express.json({ limit: '64kb' }));
+  if (options.ensureDatabase) {
+    app.use('/api/v1', options.ensureDatabase);
+  }
   app.use(registerRoutes(options));
 
   app.use((_request, _response, next) => {
