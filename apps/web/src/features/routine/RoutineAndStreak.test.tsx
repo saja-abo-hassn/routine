@@ -254,7 +254,7 @@ describe('DailyRoutineSection & MonthlyStreakChain', () => {
 
     expect(await screen.findByRole('heading', { name: 'الروتين اليومي' })).toBeInTheDocument();
     expect(screen.getByText('TO DO LIST')).toBeInTheDocument();
-    expect(screen.getByTestId('routine-book-bow')).toBeInTheDocument();
+    expect(screen.queryByTestId('routine-book-bow')).not.toBeInTheDocument();
     expect(screen.getByTestId('routine-book-heart-top')).toBeInTheDocument();
     expect(screen.getByTestId('routine-book-date-line')).toHaveTextContent('التاريخ');
     expect(screen.getByTestId('routine-book-blank-lines').children.length).toBeGreaterThanOrEqual(

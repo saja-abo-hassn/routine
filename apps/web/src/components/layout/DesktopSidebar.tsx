@@ -62,7 +62,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean } = 
           {!collapsed ? <span className="sidebar-brand-text">{t('brand')}</span> : null}
         </Link>
 
-        <nav aria-label={t('navigation.mainLabel')} className="flex flex-col gap-1.5">
+        <nav aria-label={t('navigation.mainLabel')} className="flex flex-col gap-1">
           {WORKSPACE_NAV_ITEMS.map(({ key, path, Icon }) => (
             <NavLink
               key={path}
@@ -78,7 +78,7 @@ export function DesktopSidebar({ collapsed = false }: { collapsed?: boolean } = 
         </nav>
       </div>
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-[var(--glass-border)] pt-4">
+      <div className="mt-3 flex shrink-0 flex-col gap-2 border-t border-[var(--glass-border)] pt-3">
         {user ? (
           <Link
             to="/settings"

@@ -43,60 +43,6 @@ const PILLAR_BADGE_TONE: Record<LinkedPillar, 'neutral' | 'violet' | 'rose' | 's
 
 const MIN_NOTEBOOK_LINES = 8;
 
-function ThinBowSvg({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 88 38"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-      data-testid="routine-book-bow"
-    >
-      <path
-        d="M44 19 C 34 6, 12 4, 11 16 C 10 27, 29 27, 44 19 Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M44 19 C 54 6, 76 4, 77 16 C 78 27, 59 27, 44 19 Z"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M38 18 C 30 14, 19 14, 16 17"
-        stroke="currentColor"
-        strokeWidth="0.95"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      <path
-        d="M50 18 C 58 14, 69 14, 72 17"
-        stroke="currentColor"
-        strokeWidth="0.95"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      <path
-        d="M42 20 C 37 26, 30 31, 24 34"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-      <path
-        d="M46 20 C 51 26, 58 31, 64 34"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-      />
-      <ellipse cx="44" cy="19" rx="3.4" ry="3.1" stroke="currentColor" strokeWidth="1.35" />
-    </svg>
-  );
-}
-
 function ThinHeartSvg({
   className = '',
   testId,
@@ -359,8 +305,7 @@ export function DailyRoutineSection({
           <div className="relative z-[2] flex flex-col">
             {/* Editorial Book Header */}
             <header className="flex flex-col items-center text-center">
-              <ThinBowSvg className="h-8 w-[4.5rem] text-[var(--book-accent-ink)] opacity-90" />
-              <h2 className="routine-book-heading m-0 mt-1 text-3xl text-[var(--book-ink)] sm:text-4xl">
+              <h2 className="routine-book-heading m-0 text-3xl text-[var(--book-ink)] sm:text-4xl">
                 {t('daily.bookHeading')}
               </h2>
               <p

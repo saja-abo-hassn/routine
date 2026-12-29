@@ -194,7 +194,9 @@ html[data-theme='dark'] .ambient-mesh {
   inset-inline-start: 1.25rem;
   z-index: 5;
   width: 16rem;
-  padding: 1.25rem;
+  padding: 1.15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
   background: var(--glass-bg-strong);
@@ -210,7 +212,7 @@ html[data-theme='dark'] .ambient-mesh {
   align-items: center;
   justify-content: center;
   gap: 0.625rem;
-  margin-block-end: 1.5rem;
+  margin-block-end: 1rem;
   color: var(--text-primary);
   font-size: 1.5rem;
   font-weight: 800;
