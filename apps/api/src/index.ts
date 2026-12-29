@@ -21,7 +21,7 @@ function buildEnsureDatabaseMiddleware(env: Environment): RequestHandler {
         new ApiError(
           503,
           'DATABASE_UNAVAILABLE',
-          'Database connection is not configured yet. Set MONGODB_URI on Vercel.',
+          'Service is temporarily unavailable.',
         ),
       );
       return;

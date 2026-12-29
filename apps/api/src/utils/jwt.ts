@@ -20,6 +20,7 @@ export function signAccessToken(
   expiresIn: string,
 ): string {
   const options: SignOptions = {
+    algorithm: 'HS256',
     expiresIn: expiresIn as NonNullable<SignOptions['expiresIn']>,
     issuer: 'routine-api',
     audience: 'routine-web',
@@ -30,6 +31,7 @@ export function signAccessToken(
 export function verifyAccessToken(token: string, secret: string): AccessTokenClaims {
   try {
     const decoded = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
       issuer: 'routine-api',
       audience: 'routine-web',
     });
@@ -55,6 +57,7 @@ export function signRefreshToken(
   expiresInDays: number,
 ): string {
   const options: SignOptions = {
+    algorithm: 'HS256',
     expiresIn: `${expiresInDays}d` as NonNullable<SignOptions['expiresIn']>,
     issuer: 'routine-api',
     audience: 'routine-refresh',
@@ -65,6 +68,7 @@ export function signRefreshToken(
 export function verifyRefreshToken(token: string, secret: string): RefreshTokenClaims {
   try {
     const decoded = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
       issuer: 'routine-api',
       audience: 'routine-refresh',
     });

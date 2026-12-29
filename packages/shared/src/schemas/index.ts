@@ -8,3 +8,4 @@ export * from './spiritual-pillar.js';
 export * from './self-care-pillar.js';
 export * from './culture-pillar.js';
 export * from './routine.js';
+export * from './social.js';

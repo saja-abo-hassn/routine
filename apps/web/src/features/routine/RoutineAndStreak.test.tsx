@@ -225,4 +225,56 @@ describe('DailyRoutineSection & MonthlyStreakChain', () => {
     expect(await screen.findByText('Morning Walk')).toBeInTheDocument();
     expect(await screen.findByText('Monthly Streak & Activity Chain')).toBeInTheDocument();
   });
+
+  it('renders book-page To-Do List layout in Arabic RTL with ornaments, date line, blank rules, and pen strike', async () => {
+    const user = userEvent.setup();
+    await setLanguage('ar');
+
+    let currentRoutine: DailyRoutineDto = sampleRoutine;
+    vi.spyOn(routineApi, 'getToday').mockImplementation(async () => ({
+      routine: currentRoutine,
+      streak: sampleStreakDec,
+    }));
+    vi.spyOn(routineApi, 'toggleBlock').mockImplementation(async () => {
+      currentRoutine = {
+        ...sampleRoutine,
+        completedBlocks: 1,
+        completionPercent: 100,
+        blocks: [{ ...sampleRoutine.blocks[0]!, isCompleted: true, pillarCredited: true }],
+      };
+      return {
+        routine: currentRoutine,
+        streak: sampleStreakDec,
+        pillarCreditedNow: true,
+        creditedPillar: 'health',
+      };
+    });
+
+    renderWithQuery(<DailyRoutineSection />);
+
+    expect(await screen.findByRole('heading', { name: 'الروتين اليومي' })).toBeInTheDocument();
+    expect(screen.getByText('TO DO LIST')).toBeInTheDocument();
+    expect(screen.getByTestId('routine-book-bow')).toBeInTheDocument();
+    expect(screen.getByTestId('routine-book-heart-top')).toBeInTheDocument();
+    expect(screen.getByTestId('routine-book-date-line')).toHaveTextContent('التاريخ');
+    expect(screen.getByTestId('routine-book-blank-lines').children.length).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(screen.getByTestId('routine-book-footer-ornament')).toBeInTheDocument();
+
+    const toggleButton = await screen.findByRole('button', { name: 'Morning Walk' });
+    expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(toggleButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Morning Walk' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('heading', { name: 'Morning Walk' })).toHaveClass(
+        'routine-book-task-completed',
+      );
+    });
+  });
 });

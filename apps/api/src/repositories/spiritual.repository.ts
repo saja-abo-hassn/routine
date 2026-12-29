@@ -47,6 +47,7 @@ export interface QuranProgressRecord {
   };
   pagesCount: number | null;
   notes: string | null;
+  completed?: boolean;
   createdAt: Date;
 }
 
@@ -80,6 +81,21 @@ export interface SpiritualRepository {
     userId: string,
     filter: { dateKey?: string; monthKey?: string; dimension?: 'read' | 'memorized' | 'understood' },
   ): Promise<QuranProgressRecord[]>;
+  findQuranProgressById?(userId: string, id: string): Promise<QuranProgressRecord | null>;
+  updateQuranProgress?(
+    userId: string,
+    id: string,
+    patch: Partial<{
+      surahNumber: number;
+      surahName: string;
+      fromAyah: number;
+      toAyah: number;
+      dimensions: { read: boolean; memorized: boolean; understood: boolean };
+      pagesCount: number | null;
+      notes: string | null;
+      completed: boolean;
+    }>,
+  ): Promise<QuranProgressRecord | null>;
   deleteQuranProgress(userId: string, id: string): Promise<boolean>;
 
   createReflection(
@@ -140,6 +156,7 @@ function mapQuran(doc: QuranProgressDocument): QuranProgressRecord {
     },
     pagesCount: doc.pagesCount,
     notes: doc.notes,
+    completed: doc.completed ?? true,
     createdAt: doc.createdAt,
   };
 }
@@ -213,6 +230,38 @@ export class MongooseSpiritualRepository implements SpiritualRepository {
     if (filter.dimension) query[`dimensions.${filter.dimension}`] = true;
     const docs = await QuranProgressModel.find(query).sort({ dateKey: -1, createdAt: -1 });
     return docs.map(mapQuran);
+  }
+
+  async findQuranProgressById(userId: string, id: string): Promise<QuranProgressRecord | null> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(id)) return null;
+    const doc = await QuranProgressModel.findOne({
+      _id: new Types.ObjectId(id),
+      userId: new Types.ObjectId(userId),
+    });
+    return doc ? mapQuran(doc) : null;
+  }
+
+  async updateQuranProgress(
+    userId: string,
+    id: string,
+    patch: Partial<{
+      surahNumber: number;
+      surahName: string;
+      fromAyah: number;
+      toAyah: number;
+      dimensions: { read: boolean; memorized: boolean; understood: boolean };
+      pagesCount: number | null;
+      notes: string | null;
+      completed: boolean;
+    }>,
+  ): Promise<QuranProgressRecord | null> {
+    if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(id)) return null;
+    const doc = await QuranProgressModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(id), userId: new Types.ObjectId(userId) },
+      { $set: patch },
+      { new: true, runValidators: true },
+    );
+    return doc ? mapQuran(doc) : null;
   }
 
   async deleteQuranProgress(userId: string, id: string): Promise<boolean> {

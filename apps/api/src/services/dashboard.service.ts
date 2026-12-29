@@ -29,8 +29,9 @@ export class DashboardService {
     const dateKey = requestedDateKey ?? getTodayDateKey(timezone, now);
     const monthKey = getMonthKeyFromDateKey(dateKey);
 
+    const routine = await this.deps.routineService.getRoutineByDate(userId, dateKey, now);
+
     const [
-      routine,
       streak,
       healthProfile,
       healthMeals,
@@ -48,7 +49,6 @@ export class DashboardService {
       articles,
       podcasts,
     ] = await Promise.all([
-      this.deps.routineService.getRoutineByDate(userId, dateKey, now),
       this.deps.streakService.getMonth(userId, monthKey, now),
       this.deps.healthService.getProfile(userId),
       this.deps.healthService.getDailyMeals(userId, dateKey),

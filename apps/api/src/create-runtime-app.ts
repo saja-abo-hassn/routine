@@ -18,6 +18,7 @@ import {
   MongooseStreakRepository,
 } from './repositories/routine.repository.js';
 import { MongooseSelfCareRepository } from './repositories/self-care.repository.js';
+import { MongooseSocialRepository } from './repositories/social.repository.js';
 import { MongooseSpiritualRepository } from './repositories/spiritual.repository.js';
 import { MongooseWorkRepository } from './repositories/work.repository.js';
 import { AuthService } from './services/auth.service.js';
@@ -26,6 +27,7 @@ import { DashboardService } from './services/dashboard.service.js';
 import { HealthService } from './services/health.service.js';
 import { RoutineService } from './services/routine.service.js';
 import { SelfCareService } from './services/self-care.service.js';
+import { SocialService } from './services/social.service.js';
 import { SpiritualService } from './services/spiritual.service.js';
 import { StreakService } from './services/streak.service.js';
 import { UserService } from './services/user.service.js';
@@ -46,6 +48,7 @@ export function createRuntimeApp(env: Environment, options: RuntimeAppOptions = 
   const cultureRepo = new MongooseCultureRepository();
   const routineRepo = new MongooseRoutineRepository();
   const streakRepo = new MongooseStreakRepository();
+  const socialRepo = new MongooseSocialRepository();
 
   const mailer = createMailer({
     host: env.SMTP_HOST,
@@ -74,9 +77,15 @@ export function createRuntimeApp(env: Environment, options: RuntimeAppOptions = 
   const streakService = new StreakService(streakRepo, userRepo);
   const routineService = new RoutineService(routineRepo, streakService, userRepo, {
     healthRepo,
+    healthService,
     workRepo,
+    workService,
+    selfCareRepo,
     selfCareService,
     cultureRepo,
+    cultureService,
+    spiritualRepo,
+    spiritualService,
   });
   const dashboardService = new DashboardService({
     userRepo,
@@ -87,6 +96,16 @@ export function createRuntimeApp(env: Environment, options: RuntimeAppOptions = 
     cultureService,
     routineService,
     streakService,
+  });
+  const socialService = new SocialService({
+    socialRepo,
+    userRepo,
+    routineService,
+    workRepo,
+    healthRepo,
+    selfCareRepo,
+    cultureRepo,
+    spiritualRepo,
   });
 
   const authenticate = createAuthenticateMiddleware(env.JWT_ACCESS_SECRET);
@@ -117,6 +136,7 @@ export function createRuntimeApp(env: Environment, options: RuntimeAppOptions = 
     routine: { routineService, authenticate },
     streaks: { streakService, userRepo, authenticate },
     dashboard: { dashboardService, authenticate },
+    social: { socialService, authenticate },
   };
 
   return createApp(appOptions);

@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-:root {
+:root,
+html[data-theme='light'] {
   color-scheme: light;
   --color-primary: #5b21b6;
   --color-primary-vivid: #6d28d9;
@@ -17,6 +18,16 @@
   --glass-bg-strong: rgba(255, 255, 255, 0.92);
   --glass-border: rgba(109, 40, 217, 0.12);
 
+  --surface-card: rgba(255, 255, 255, 0.85);
+  --surface-strong: rgba(255, 255, 255, 0.95);
+  --surface-subtle: rgba(255, 255, 255, 0.65);
+  --surface-input: rgba(255, 255, 255, 0.96);
+  --surface-pill: rgba(255, 255, 255, 0.85);
+  --surface-hover: #ffffff;
+  --surface-neutral-badge: #f1f5f9;
+  --border-neutral-badge: #e2e8f0;
+  --backdrop-overlay: rgba(30, 27, 75, 0.3);
+
   --text-primary: #1e1b4b;
   --text-secondary: #475569;
   --text-muted: #64748b;
@@ -29,10 +40,20 @@
   --color-danger-soft: #fef2f2;
 
   --gradient-brand: linear-gradient(135deg, #5b21b6 0%, #9333ea 52%, #db2777 100%);
+  --gradient-brand-text: var(--gradient-brand);
   --gradient-soft: linear-gradient(135deg, rgba(91, 33, 182, 0.08) 0%, rgba(219, 39, 119, 0.08) 100%);
 
   --shadow-card: 0 14px 38px -12px rgba(91, 33, 182, 0.12);
   --shadow-glow: 0 12px 30px -8px rgba(109, 40, 217, 0.3);
+
+  --calendar-appt-bg: #fce7f3;
+  --calendar-appt-bg-hover: rgba(251, 207, 232, 0.78);
+  --calendar-appt-text: #9d174d;
+  --calendar-appt-border: rgba(219, 39, 119, 0.55);
+  --calendar-appt-dot: #db2777;
+
+  --orb-1: rgba(109, 40, 217, 0.9);
+  --orb-2: rgba(236, 72, 153, 0.9);
 
   /* Compatibility aliases for shared layout utilities */
   --color-brand: var(--color-primary);
@@ -45,6 +66,124 @@
   --color-border: rgba(109, 40, 217, 0.14);
   --color-shadow: 91 33 182 / 0.12;
   --radius-card: 1.25rem;
+}
+
+/* Evening / Sunset: warm peach & calm twilight violet */
+html[data-theme='sunset'] {
+  color-scheme: light;
+  --color-primary: #7e3f8f;
+  --color-primary-vivid: #9353a6;
+  --color-primary-hover: #642f74;
+  --color-primary-soft: #f5e2f2;
+
+  --color-accent: #c9564b;
+  --color-accent-vivid: #e06d53;
+  --color-accent-soft: #fde4d8;
+
+  --bg-surface: #fff7f0;
+  --bg-canvas: #fdf1e8;
+  --glass-bg: rgba(255, 245, 238, 0.82);
+  --glass-bg-strong: rgba(255, 248, 242, 0.93);
+  --glass-border: rgba(157, 78, 125, 0.18);
+
+  --surface-card: rgba(255, 247, 240, 0.88);
+  --surface-strong: rgba(255, 250, 245, 0.96);
+  --surface-subtle: rgba(253, 236, 224, 0.68);
+  --surface-input: rgba(255, 251, 247, 0.96);
+  --surface-pill: rgba(255, 244, 235, 0.88);
+  --surface-hover: #fffaf5;
+  --surface-neutral-badge: #f8e9e4;
+  --border-neutral-badge: #ead1ca;
+  --backdrop-overlay: rgba(45, 24, 50, 0.36);
+
+  --text-primary: #2d1832;
+  --text-secondary: #5c3d59;
+  --text-muted: #7a5870;
+
+  --color-success: #0f766e;
+  --color-success-soft: #e6f6f3;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef0d5;
+  --color-danger: #be123c;
+  --color-danger-soft: #ffe4ea;
+
+  --gradient-brand: linear-gradient(135deg, #c9564b 0%, #c05a7d 50%, #7e3f8f 100%);
+  --gradient-brand-text: var(--gradient-brand);
+  --gradient-soft: linear-gradient(135deg, rgba(242, 148, 110, 0.16) 0%, rgba(126, 63, 143, 0.14) 100%);
+
+  --shadow-card: 0 16px 40px -14px rgba(126, 63, 143, 0.18);
+  --shadow-glow: 0 12px 30px -8px rgba(201, 86, 75, 0.28);
+
+  --calendar-appt-bg: #fde0d7;
+  --calendar-appt-bg-hover: #fbd1c5;
+  --calendar-appt-text: #8c2f39;
+  --calendar-appt-border: rgba(201, 86, 75, 0.55);
+  --calendar-appt-dot: #c9564b;
+
+  --orb-1: rgba(244, 152, 110, 0.85);
+  --orb-2: rgba(154, 102, 173, 0.8);
+
+  --color-border: rgba(157, 78, 125, 0.2);
+  --color-shadow: 126 63 143 / 0.18;
+}
+
+/* Night: deep celestial navy (not pure black) with warm gold accents & subtle stars */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --color-primary: #e8be6b;
+  --color-primary-vivid: #f3cf83;
+  --color-primary-hover: #d4a44a;
+  --color-primary-soft: rgba(232, 190, 107, 0.16);
+
+  --color-accent: #f2a97e;
+  --color-accent-vivid: #f6c48f;
+  --color-accent-soft: rgba(242, 169, 126, 0.16);
+
+  --bg-surface: #121d36;
+  --bg-canvas: #0b1326;
+  --glass-bg: rgba(16, 26, 50, 0.82);
+  --glass-bg-strong: rgba(19, 31, 58, 0.9);
+  --glass-border: rgba(232, 190, 107, 0.2);
+
+  --surface-card: rgba(23, 36, 66, 0.86);
+  --surface-strong: rgba(27, 42, 76, 0.95);
+  --surface-subtle: rgba(14, 24, 46, 0.74);
+  --surface-input: rgba(13, 22, 43, 0.94);
+  --surface-pill: rgba(23, 36, 66, 0.9);
+  --surface-hover: rgba(33, 50, 88, 0.95);
+  --surface-neutral-badge: rgba(148, 163, 184, 0.16);
+  --border-neutral-badge: rgba(232, 190, 107, 0.22);
+  --backdrop-overlay: rgba(5, 10, 22, 0.68);
+
+  --text-primary: #f4f1ea;
+  --text-secondary: #d0d8e8;
+  --text-muted: #9aa9c4;
+
+  --color-success: #34d399;
+  --color-success-soft: rgba(52, 211, 153, 0.16);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgba(251, 191, 36, 0.16);
+  --color-danger: #fb7185;
+  --color-danger-soft: rgba(251, 113, 133, 0.16);
+
+  --gradient-brand: linear-gradient(135deg, #273b70 0%, #4b4383 52%, #9a6d28 100%);
+  --gradient-brand-text: linear-gradient(135deg, #fae2a8 0%, #e8be6b 55%, #f5b982 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(232, 190, 107, 0.12) 0%, rgba(114, 137, 218, 0.14) 100%);
+
+  --shadow-card: 0 18px 44px -14px rgba(3, 7, 18, 0.65);
+  --shadow-glow: 0 12px 30px -8px rgba(232, 190, 107, 0.28);
+
+  --calendar-appt-bg: rgba(232, 190, 107, 0.2);
+  --calendar-appt-bg-hover: rgba(232, 190, 107, 0.3);
+  --calendar-appt-text: #fae2a8;
+  --calendar-appt-border: rgba(232, 190, 107, 0.55);
+  --calendar-appt-dot: #f3cf83;
+
+  --orb-1: rgba(59, 89, 152, 0.55);
+  --orb-2: rgba(232, 190, 107, 0.38);
+
+  --color-border: rgba(232, 190, 107, 0.22);
+  --color-shadow: 3 7 18 / 0.65;
 }
 
 @theme {

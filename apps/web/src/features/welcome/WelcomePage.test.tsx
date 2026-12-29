@@ -26,17 +26,16 @@ function renderWelcome() {
 }
 
 describe('WelcomePage', () => {
-  it('displays Apple-style cursive greeting, brand logo, hero copy, and exact copyright footer', async () => {
+  it('displays Apple-style cursive greeting, brand SVG icon + English name, hero copy, and exact copyright footer', async () => {
     await setLanguage('en');
-    renderWelcome();
+    const { container } = renderWelcome();
 
     expect(screen.getByText('hello')).toHaveClass('font-script');
-    const logos = screen.getAllByRole('img', { name: 'Routine' });
-    expect(logos).toHaveLength(1);
-    for (const logo of logos) {
-      expect(logo).toHaveAttribute('src', '/logo.png');
-    }
-    expect(screen.queryByText('Routine')).not.toBeInTheDocument();
+    const logoImgs = container.querySelectorAll('.brand-logo-shell img');
+    expect(logoImgs).toHaveLength(1);
+    expect(logoImgs[0]).toHaveAttribute('src', '/logo-icon.svg');
+    expect(screen.getByText('Routine')).toBeInTheDocument();
+    expect(screen.queryByText('روتين')).not.toBeInTheDocument();
     expect(
       screen.getByText('Hello, this is a website helping you clarify your goals and achieve them.'),
     ).toBeInTheDocument();
@@ -51,17 +50,20 @@ describe('WelcomePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('switches cleanly to Arabic RTL and displays the Arabic script greeting, hero copy, and footer', async () => {
+  it('switches cleanly to Arabic RTL and displays the Arabic script greeting, Arabic brand name only, hero copy, and footer', async () => {
     const user = userEvent.setup();
-    renderWelcome();
+    const { container } = renderWelcome();
 
     await user.click(screen.getByRole('button', { name: 'العربية' }));
 
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
     expect(screen.getByText('أهلاً')).toHaveClass('font-script');
-    expect(screen.getAllByRole('img', { name: 'Routine' })).toHaveLength(1);
-    expect(screen.queryByText('روتين')).not.toBeInTheDocument();
+    const logoImgs = container.querySelectorAll('.brand-logo-shell img');
+    expect(logoImgs).toHaveLength(1);
+    expect(logoImgs[0]).toHaveAttribute('src', '/logo-icon.svg');
+    expect(screen.getByText('روتين')).toBeInTheDocument();
+    expect(screen.queryByText('Routine')).not.toBeInTheDocument();
     expect(
       screen.getByText('أهلاً بك، هذا الموقع يساعدك على توضيح أهدافك وتحقيقها.'),
     ).toBeInTheDocument();

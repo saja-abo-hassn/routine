@@ -60,9 +60,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           type={resolvedType}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`w-full min-h-11 rounded-xl border bg-white/95 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/75 transition-colors duration-150 focus:outline-none focus:ring-2 ${
+          className={`w-full min-h-11 rounded-xl border bg-[var(--surface-input)] py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/75 transition-colors duration-150 focus:outline-none focus:ring-2 ${
             leadingIcon ? 'ps-10' : 'ps-3.5'
-          } ${isPassword ? 'pe-11' : 'pe-3.5'} ${
+          } ${isPassword ? 'pe-12' : 'pe-3.5'} ${
             error
               ? 'border-[var(--color-danger)] focus:border-[var(--color-danger)] focus:ring-[var(--color-danger)]/20'
               : 'border-[var(--glass-border)] focus:border-[var(--color-primary-vivid)] focus:ring-[var(--color-primary-vivid)]/20'
@@ -75,7 +75,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             type="button"
             onClick={() => setRevealed((prev) => !prev)}
             aria-label={revealed ? hidePasswordLabel : showPasswordLabel}
-            className="absolute end-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--color-primary-soft)]/50 hover:text-[var(--color-primary)] cursor-pointer"
+            className="absolute end-1 inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--color-primary-soft)]/50 hover:text-[var(--color-primary)] cursor-pointer"
           >
             {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>

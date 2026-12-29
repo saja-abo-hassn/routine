@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Allow: /ar
+Allow: /en
+
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /routine
+Disallow: /health
+Disallow: /work
+Disallow: /spiritual
+Disallow: /self-care
+Disallow: /culture
+Disallow: /friends
+Disallow: /settings
+Disallow: /signin
+Disallow: /signup
+Disallow: /register
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://routine-orpin.vercel.app/sitemap.xml

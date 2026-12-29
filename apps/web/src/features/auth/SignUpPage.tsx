@@ -125,7 +125,7 @@ export function SignUpPage() {
           {t('signup.hasAccount')}{' '}
           <Link
             to="/signin"
-            className="font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
           >
             {t('signup.signInLink')}
           </Link>

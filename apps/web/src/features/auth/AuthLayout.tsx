@@ -1,9 +1,10 @@
 import { ArrowLeft } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { SeoHead } from '../../components/SeoHead';
+import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 import { LocalizedFooter } from '../../components/layout/LocalizedFooter';
 import { BrandLogo } from '../../components/ui/BrandLogo';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -17,47 +18,39 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ badge, title, subtitle, children }: AuthLayoutProps) {
   const { t } = useTranslation(['auth', 'common']);
-  const reduceMotion = useReducedMotion();
 
   return (
     <div className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden ambient-mesh">
+      <SeoHead title={`${title} | Routine`} description={subtitle} noIndex />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
           className="absolute -top-24 start-1/4 h-80 w-80 rounded-full opacity-25 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #6D28D9 0%, transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, var(--orb-1) 0%, transparent 70%)' }}
         />
         <div
           className="absolute -bottom-24 end-1/4 h-80 w-80 rounded-full opacity-25 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #DB2777 0%, transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, var(--orb-2) 0%, transparent 70%)' }}
         />
       </div>
 
-      <header className="relative z-10 mx-auto grid w-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 py-5 sm:px-8">
+      <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:px-8 sm:py-5">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 justify-self-start text-sm font-semibold text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--color-primary)]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--color-primary)]"
         >
-          <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
           <span>{t('auth:backHome')}</span>
         </Link>
 
-        <Link to="/" className="justify-self-center no-underline">
-          <BrandLogo size="sm" />
-        </Link>
-
-        <div className="justify-self-end">
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeSwitcher />
           <LanguageSwitcher />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 items-center justify-center px-4 py-6">
-        <motion.div
-          className="w-full"
-          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <GlassCard className="p-6 sm:p-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 items-center justify-center px-3 sm:px-4 py-5 sm:py-6">
+        <div className="anim-slide-up w-full">
+          <GlassCard className="p-5 sm:p-8">
             <div className="mb-6 text-start">
               <div className="mb-3 flex justify-center">
                 <BrandLogo size="md" />
@@ -73,7 +66,7 @@ export function AuthLayout({ badge, title, subtitle, children }: AuthLayoutProps
 
             {children}
           </GlassCard>
-        </motion.div>
+        </div>
       </main>
 
       <LocalizedFooter className="relative z-10" />

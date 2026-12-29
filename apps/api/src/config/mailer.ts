@@ -87,7 +87,7 @@ export function createMailer(config: MailerConfig): Mailer {
         text: content.text,
         html: content.html,
       });
-      logger.info({ to: payload.to }, 'Dispatched password reset email');
+      logger.info('Dispatched password reset email');
     },
   };
 }

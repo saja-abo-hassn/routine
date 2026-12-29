@@ -21,11 +21,23 @@ export function createApp(options: AppOptions): Express {
     app.use(requestLogger);
   }
   app.use(...createSecurityMiddleware(options.webOrigin));
-  app.use(express.json({ limit: '64kb' }));
+  app.use(express.json({ limit: '512kb' }));
   if (options.ensureDatabase) {
     app.use('/api/v1', options.ensureDatabase);
   }
-  app.use(registerRoutes(options));
+  app.use(
+    registerRoutes({
+      ...options,
+      ...(options.auth
+        ? {
+            auth: {
+              ...options.auth,
+              webOrigin: options.auth.webOrigin ?? options.webOrigin,
+            },
+          }
+        : {}),
+    }),
+  );
 
   app.use((_request, _response, next) => {
     next(ApiError.notFound('Endpoint not found.', 'ROUTE_NOT_FOUND'));

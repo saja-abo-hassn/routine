@@ -152,16 +152,28 @@ describe('Auth Pages & Route Guards', () => {
 
   it('protects private routes from guests and redirects signed-in users away from auth routes', async () => {
     useAuthStore.getState().clearSession();
-    renderWithProviders('/dashboard');
+    const enView = renderWithProviders('/dashboard');
     expect(screen.getByText('Sign in to Routine')).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: 'Routine' })).toHaveLength(2);
-    expect(screen.queryByText('Routine')).not.toBeInTheDocument();
+    expect(enView.container.querySelectorAll('.brand-logo-shell img')).toHaveLength(1);
+    expect(enView.container.querySelector('.brand-logo-shell img')).toHaveAttribute(
+      'src',
+      '/logo-icon.svg',
+    );
+    expect(enView.container.querySelector('header img')).toBeNull();
+    expect(screen.getByText('Routine')).toBeInTheDocument();
+    expect(screen.queryByText('روتين')).not.toBeInTheDocument();
     cleanup();
 
     await setLanguage('ar');
-    renderWithProviders('/signin');
-    expect(screen.getAllByRole('img', { name: 'Routine' })).toHaveLength(2);
-    expect(screen.queryByText('روتين')).not.toBeInTheDocument();
+    const arView = renderWithProviders('/signin');
+    expect(arView.container.querySelectorAll('.brand-logo-shell img')).toHaveLength(1);
+    expect(arView.container.querySelector('.brand-logo-shell img')).toHaveAttribute(
+      'src',
+      '/logo-icon.svg',
+    );
+    expect(arView.container.querySelector('header img')).toBeNull();
+    expect(screen.getByText('روتين')).toBeInTheDocument();
+    expect(screen.queryByText('Routine')).not.toBeInTheDocument();
     cleanup();
     await setLanguage('en');
 

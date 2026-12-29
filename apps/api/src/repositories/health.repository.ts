@@ -61,6 +61,7 @@ export interface WorkoutLogRecord {
   completedAt: Date | null;
   notes: string | null;
   videoUrl: string | null;
+  sourceRoutineBlockId?: string | null;
 }
 
 export interface HealthRepository {
@@ -181,6 +182,7 @@ function mapWorkoutLog(doc: WorkoutLogDocument): WorkoutLogRecord {
     completedAt: doc.completedAt,
     notes: doc.notes,
     videoUrl: doc.videoUrl ?? null,
+    sourceRoutineBlockId: doc.sourceRoutineBlockId ?? null,
   };
 }
 

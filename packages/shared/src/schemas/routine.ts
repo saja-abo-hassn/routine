@@ -8,6 +8,7 @@ export const LinkedActionSchema = z.enum([
   'workout',
   'meal',
   'task',
+  'appointment',
   'adhkar',
   'quran',
   'care',

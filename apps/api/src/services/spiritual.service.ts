@@ -4,6 +4,7 @@ import type {
   CreateQuranProgressInput,
   UpdateAdhkarCounterInput,
   UpdateAyahReflectionInput,
+  UpdateQuranProgressInput,
 } from '@routine/shared';
 import {
   ADHKAR_CATALOG,
@@ -139,7 +140,44 @@ export class SpiritualService {
       dimensions: input.dimensions,
       pagesCount: input.pagesCount ?? null,
       notes: input.notes ?? null,
+      completed: input.completed ?? false,
     });
+  }
+
+  async updateQuranProgress(userId: string, id: string, input: UpdateQuranProgressInput) {
+    if (!this.spiritualRepo.findQuranProgressById || !this.spiritualRepo.updateQuranProgress) {
+      throw ApiError.notFound('Quran progress log not found.', 'QURAN_LOG_NOT_FOUND');
+    }
+    const existing = await this.spiritualRepo.findQuranProgressById(userId, id);
+    if (!existing) {
+      throw ApiError.notFound('Quran progress log not found.', 'QURAN_LOG_NOT_FOUND');
+    }
+
+    const nextFrom = input.fromAyah ?? existing.fromAyah;
+    const nextTo = input.toAyah ?? existing.toAyah;
+    if (nextTo < nextFrom) {
+      throw ApiError.badRequest(
+        'Ending Ayah must be greater than or equal to starting Ayah.',
+        undefined,
+        'INVALID_AYAH_RANGE',
+      );
+    }
+
+    const patch: Parameters<NonNullable<SpiritualRepository['updateQuranProgress']>>[2] = {};
+    if (input.surahNumber !== undefined) patch.surahNumber = input.surahNumber;
+    if (input.surahName !== undefined) patch.surahName = input.surahName;
+    if (input.fromAyah !== undefined) patch.fromAyah = input.fromAyah;
+    if (input.toAyah !== undefined) patch.toAyah = input.toAyah;
+    if (input.dimensions !== undefined) patch.dimensions = input.dimensions;
+    if (input.pagesCount !== undefined) patch.pagesCount = input.pagesCount;
+    if (input.notes !== undefined) patch.notes = input.notes;
+    if (input.completed !== undefined) patch.completed = input.completed;
+
+    const updated = await this.spiritualRepo.updateQuranProgress(userId, id, patch);
+    if (!updated) {
+      throw ApiError.notFound('Quran progress log not found.', 'QURAN_LOG_NOT_FOUND');
+    }
+    return updated;
   }
 
   async listQuranProgress(

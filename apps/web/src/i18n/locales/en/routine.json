@@ -1,10 +1,15 @@
 {
   "daily": {
     "title": "Daily Routine & Hourly Planner",
+    "bookHeading": "Daily Routine",
+    "bookSubheading": "TO DO LIST",
+    "dateLabel": "Date",
     "subtitle": "Plan your hours and link blocks to your five life pillars.",
     "progressLabel": "{{completed}} of {{total}} completed",
     "addBlock": "Add Time-Block",
     "editBlock": "Edit Time-Block",
+    "deleteBlock": "Delete Block",
+    "linkedHint": "Synced directly with its section item — edits here update the source item too.",
     "saveTemplate": "Save as Daily Template",
     "templateSaved": "Daily template updated — future days will auto-populate with these blocks.",
     "templateModalTitle": "Recurring Daily Template",
@@ -40,6 +45,7 @@
       "workout": "Workout Session",
       "meal": "Healthy Meal",
       "task": "Work Task",
+      "appointment": "Appointment",
       "adhkar": "Daily Adhkar",
       "quran": "Quran Time",
       "care": "Care Routine",

@@ -4,6 +4,7 @@
     "save": "Save Changes",
     "saving": "Saving...",
     "add": "Add",
+    "edit": "Edit",
     "delete": "Delete",
     "cancel": "Cancel",
     "completed": "Completed",
@@ -65,6 +66,7 @@
       "remaining": "{{count}} days left for your weekly goal",
       "goalMet": "Weekly workout goal achieved!",
       "logTitle": "Add Workout",
+      "editTitle": "Edit Workout",
       "workoutTitle": "Workout Title",
       "workoutTitlePlaceholder": "e.g., 30-min Brisk Walk",
       "type": "Workout Type",
@@ -98,6 +100,7 @@
     "daySummary": "{{date}}: {{tasks}} tasks, {{appointments}} appointments",
     "tasks": {
       "title": "Daily Tasks",
+      "edit": "Edit Task",
       "newPlaceholder": "Add a focused work task...",
       "dueTime": "Due Time",
       "priority": "Priority",
@@ -111,6 +114,7 @@
     "appointments": {
       "title": "Appointments & Smart Reminders",
       "add": "Schedule Appointment",
+      "edit": "Edit Appointment",
       "apptTitle": "Appointment Title",
       "date": "Appointment Date",
       "startTime": "Start",
@@ -144,9 +148,25 @@
       "journal": "Ayah Journal"
     },
     "adhkar": {
+      "all": "All",
       "morning": "Morning Adhkar",
       "evening": "Evening Adhkar",
       "sleep": "Sleep Adhkar",
+      "morningShort": "Morning",
+      "eveningShort": "Evening",
+      "sleepShort": "Sleep",
+      "statusAll": "All",
+      "statusCompleted": "Completed",
+      "statusIncomplete": "Incomplete",
+      "searchPlaceholder": "Search Adhkar (ignores diacritics)...",
+      "clearSearch": "Clear search",
+      "progressTitle": "Daily Adhkar Progress",
+      "progressCount": "{{completed}} of {{total}} completed",
+      "dailyResetNote": "Progress saves and resets daily",
+      "sourceLabel": "Source",
+      "virtueLabel": "Virtue",
+      "emptyFiltered": "No Adhkar match your current search or filters.",
+      "resetFilters": "Reset Filters",
       "tap": "Tap (+1)",
       "complete": "Complete",
       "reset": "Reset",
@@ -164,6 +184,8 @@
         "understood": "Understood / Reflected"
       },
       "logEntry": "Log Quran Progress",
+      "editEntry": "Edit Quran Progress",
+      "completedLabel": "Completed",
       "empty": "Log your daily Quran reading, memorization, or reflection."
     },
     "journal": {
@@ -197,6 +219,7 @@
       "title": "Custom Care Routines",
       "todayChecklist": "Today's Care Checklist",
       "builderTitle": "Create Custom Routine",
+      "editTitle": "Edit Care Routine",
       "routineName": "Routine Title",
       "routineNamePlaceholder": "e.g., Evening Glass-Skin Ritual",
       "category": "Category",
@@ -229,6 +252,7 @@
     },
     "books": {
       "addBook": "Add Book",
+      "editBook": "Edit Book",
       "title": "Book Title",
       "author": "Author",
       "totalPages": "Total Pages",
@@ -247,6 +271,7 @@
     },
     "articles": {
       "addArticle": "Save Article",
+      "editArticle": "Edit Article",
       "title": "Article Title",
       "url": "Article URL (optional)",
       "source": "Source / Publication",
@@ -258,6 +283,7 @@
     },
     "podcasts": {
       "addPodcast": "Add Episode",
+      "editPodcast": "Edit Episode",
       "showName": "Podcast Show",
       "episodeTitle": "Episode Title",
       "episodeUrl": "Episode Link (optional)",

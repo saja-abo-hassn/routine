@@ -46,6 +46,9 @@ export function toAuthUser(user: UserRecord): AuthUser {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
+    username: user.username ?? null,
+    bio: user.bio ?? '',
+    avatarUrl: user.avatarUrl ?? null,
     preferredLanguage: user.preferredLanguage,
     timezone: user.timezone,
     dailyWaterTargetMl: user.dailyWaterTargetMl,
@@ -177,7 +180,19 @@ export class AuthService {
     }
 
     const nextSession = await this.issueSession(user, existingRecord.familyId, meta);
-    await this.refreshTokens.markRotated(tokenHash, sha256(nextSession.refreshToken), now);
+    const nextHash = sha256(nextSession.refreshToken);
+    if (this.refreshTokens.consumeForRotation) {
+      const consumed = await this.refreshTokens.consumeForRotation(tokenHash, nextHash, now);
+      if (!consumed) {
+        await this.refreshTokens.revokeFamily(existingRecord.familyId, now);
+        throw ApiError.unauthorized(
+          'Refresh token reuse detected. Please sign in again.',
+          'TOKEN_REUSE_DETECTED',
+        );
+      }
+    } else {
+      await this.refreshTokens.markRotated(tokenHash, nextHash, now);
+    }
     return nextSession;
   }
 
@@ -226,7 +241,10 @@ export class AuthService {
 
   async resetPassword(input: ResetPasswordRequest): Promise<{ message: string }> {
     const now = new Date();
-    const tokenRecord = await this.resetTokens.findValidByTokenHash(sha256(input.token), now);
+    const tokenHash = sha256(input.token);
+    const tokenRecord = this.resetTokens.consumeValidByTokenHash
+      ? await this.resetTokens.consumeValidByTokenHash(tokenHash, now)
+      : await this.resetTokens.findValidByTokenHash(tokenHash, now);
 
     if (!tokenRecord) {
       throw ApiError.badRequest(
@@ -238,7 +256,9 @@ export class AuthService {
 
     const nextHash = await hashPassword(input.password);
     await this.users.updatePasswordHash(tokenRecord.userId, nextHash);
-    await this.resetTokens.markUsed(tokenRecord.id, now);
+    if (!this.resetTokens.consumeValidByTokenHash) {
+      await this.resetTokens.markUsed(tokenRecord.id, now);
+    }
     await this.refreshTokens.revokeAllForUser(tokenRecord.userId, now);
 
     return {

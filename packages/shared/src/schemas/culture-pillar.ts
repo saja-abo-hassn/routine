@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SafeHttpUrlSchema } from './common.js';
 
 export const BookStatusSchema = z.enum(['reading', 'want_to_read', 'completed']);
 export const ArticleStatusSchema = z.enum(['want_to_read', 'completed']);
@@ -48,7 +49,7 @@ export const AddBookTakeawaySchema = z.object({
 
 export const CreateArticleSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  url: z.url('Please provide a valid URL').optional(),
+  url: SafeHttpUrlSchema.optional(),
   source: z.string().trim().max(120).optional(),
   status: ArticleStatusSchema.default('want_to_read'),
   notes: z.string().trim().max(1500).optional(),
@@ -57,7 +58,7 @@ export const CreateArticleSchema = z.object({
 export const UpdateArticleSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
-    url: z.url('Please provide a valid URL').nullable().optional(),
+    url: SafeHttpUrlSchema.nullable().optional(),
     source: z.string().trim().max(120).nullable().optional(),
     status: ArticleStatusSchema.optional(),
     notes: z.string().trim().max(1500).nullable().optional(),
@@ -69,7 +70,7 @@ export const UpdateArticleSchema = z
 export const CreatePodcastSchema = z.object({
   showName: z.string().trim().min(1).max(140),
   episodeTitle: z.string().trim().min(1).max(200),
-  episodeUrl: z.url('Please provide a valid URL').optional(),
+  episodeUrl: SafeHttpUrlSchema.optional(),
   status: PodcastStatusSchema.default('to_listen'),
   durationMinutes: z.number().int().min(1).max(600).optional(),
   takeaways: z.string().trim().max(2000).optional(),
@@ -79,7 +80,7 @@ export const UpdatePodcastSchema = z
   .object({
     showName: z.string().trim().min(1).max(140).optional(),
     episodeTitle: z.string().trim().min(1).max(200).optional(),
-    episodeUrl: z.url('Please provide a valid URL').nullable().optional(),
+    episodeUrl: SafeHttpUrlSchema.nullable().optional(),
     status: PodcastStatusSchema.optional(),
     durationMinutes: z.number().int().min(1).max(600).nullable().optional(),
     takeaways: z.string().trim().max(2000).nullable().optional(),

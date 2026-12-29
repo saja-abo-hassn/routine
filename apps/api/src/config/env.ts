@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const TEST_ACCESS_SECRET = 'test_access_secret_minimum_32_characters_long';
 const TEST_REFRESH_SECRET = 'test_refresh_secret_minimum_32_characters_long';
+const DISALLOWED_PROD_SECRETS = new Set([
+  TEST_ACCESS_SECRET,
+  TEST_REFRESH_SECRET,
+  'change_this_dev_access_secret_minimum_32_characters',
+  'change_this_dev_refresh_secret_minimum_32_characters',
+]);
 
 const EnvironmentSchema = z
   .object({
@@ -50,6 +56,37 @@ const EnvironmentSchema = z
         path: ['JWT_REFRESH_SECRET'],
         message: 'JWT_REFRESH_SECRET (at least 32 characters) is required outside test mode',
       });
+    }
+
+    if (raw.NODE_ENV === 'production') {
+      if (accessSecret && DISALLOWED_PROD_SECRETS.has(accessSecret)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_ACCESS_SECRET'],
+          message: 'JWT_ACCESS_SECRET must not use a default placeholder value in production',
+        });
+      }
+      if (refreshSecret && DISALLOWED_PROD_SECRETS.has(refreshSecret)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_REFRESH_SECRET'],
+          message: 'JWT_REFRESH_SECRET must not use a default placeholder value in production',
+        });
+      }
+      if (accessSecret && refreshSecret && accessSecret === refreshSecret) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['JWT_REFRESH_SECRET'],
+          message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct in production',
+        });
+      }
+      if (!raw.WEB_ORIGIN.startsWith('https://')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['WEB_ORIGIN'],
+          message: 'WEB_ORIGIN must use https:// in production',
+        });
+      }
     }
 
     return {

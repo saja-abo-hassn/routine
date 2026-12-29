@@ -1,22 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LinkedAction, LinkedPillar } from '@routine/shared';
-import {
-  BookmarkCheck,
-  CalendarClock,
-  Check,
-  Link2,
-  Pencil,
-  Plus,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useState, type FormEvent } from 'react';
+import { BookmarkCheck, Link2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { GlassCard } from '../../components/ui/GlassCard';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { formatReadableDate, getTodayDateKey } from '../../lib/date';
@@ -38,7 +26,7 @@ const PILLAR_OPTIONS: readonly LinkedPillar[] = [
 const ACTIONS_BY_PILLAR: Record<LinkedPillar, readonly LinkedAction[]> = {
   none: ['general'],
   health: ['workout', 'meal'],
-  work: ['task', 'general'],
+  work: ['task', 'appointment', 'general'],
   spiritual: ['adhkar', 'quran'],
   self_care: ['care', 'water'],
   culture: ['reading', 'podcast'],
@@ -53,40 +41,157 @@ const PILLAR_BADGE_TONE: Record<LinkedPillar, 'neutral' | 'violet' | 'rose' | 's
   culture: 'violet',
 };
 
-interface DailyRoutineSectionProps {
-  initialRoutine?: DailyRoutineDto | undefined;
+const MIN_NOTEBOOK_LINES = 8;
+
+function ThinBowSvg({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 88 38"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+      data-testid="routine-book-bow"
+    >
+      <path
+        d="M44 19 C 34 6, 12 4, 11 16 C 10 27, 29 27, 44 19 Z"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M44 19 C 54 6, 76 4, 77 16 C 78 27, 59 27, 44 19 Z"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M38 18 C 30 14, 19 14, 16 17"
+        stroke="currentColor"
+        strokeWidth="0.95"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M50 18 C 58 14, 69 14, 72 17"
+        stroke="currentColor"
+        strokeWidth="0.95"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M42 20 C 37 26, 30 31, 24 34"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <path
+        d="M46 20 C 51 26, 58 31, 64 34"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <ellipse cx="44" cy="19" rx="3.4" ry="3.1" stroke="currentColor" strokeWidth="1.35" />
+    </svg>
+  );
 }
 
-export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps) {
+function ThinHeartSvg({
+  className = '',
+  testId,
+}: {
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 22"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+      {...(testId ? { 'data-testid': testId } : {})}
+    >
+      <path
+        d="M12 19.6 C 12 19.6, 3 13.8, 3 7.6 C 3 4.4, 5.5 2.2, 8.3 2.2 C 10.1 2.2, 11.4 3.2, 12 4.4 C 12.6 3.2, 13.9 2.2, 15.7 2.2 C 18.5 2.2, 21 4.4, 21 7.6 C 21 13.8, 12 19.6, 12 19.6 Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function HandDrawnCheckboxSvg({
+  checked,
+  className = '',
+}: {
+  checked: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      fill="none"
+      className={`h-6 w-6 overflow-visible ${className}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M5.5 6.2 C 11 5.4, 17.5 5.6, 22.3 6.1 C 22.8 11.5, 22.6 17.2, 22.1 22.4 C 16.8 22.9, 10.6 22.7, 5.7 22.2 C 5.2 16.8, 5.1 11.2, 5.5 6.2 Z"
+        fill={checked ? 'color-mix(in srgb, var(--color-accent-soft) 55%, transparent)' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {checked ? (
+        <path
+          d="M7.5 14.5 L 12.2 19.2 L 24.5 5.5"
+          stroke="var(--book-pen-accent)"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          className="anim-draw-stroke"
+        />
+      ) : null}
+    </svg>
+  );
+}
+
+interface DailyRoutineSectionProps {
+  initialRoutine?: DailyRoutineDto | undefined;
+  deferInitialFetch?: boolean | undefined;
+}
+
+export function DailyRoutineSection({
+  initialRoutine,
+  deferInitialFetch = false,
+}: DailyRoutineSectionProps) {
   const { t, i18n } = useTranslation('routine');
-  const reduceMotion = useReducedMotion();
   const user = useAuthStore((state) => state.user);
   const storeLang = useUiStore((state) => state.language);
   const language = i18n.language === 'ar' ? 'ar' : storeLang;
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (language !== 'en' || typeof document === 'undefined') return;
+    if (document.querySelector('link[data-routine-en-book-fonts="1"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.dataset.routineEnBookFonts = '1';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Cormorant+Garamond:wght@600;700&display=swap';
+    document.head.appendChild(link);
+  }, [language]);
 
   const fallbackToday = getTodayDateKey(user?.timezone);
 
   const todayQuery = useQuery({
     queryKey: queryKeys.routine.today,
     queryFn: routineApi.getToday,
-    ...(initialRoutine
-      ? {
-          placeholderData: {
-            routine: initialRoutine,
-            streak: {
-              id: 'placeholder',
-              monthKey: initialRoutine.monthKey,
-              daysInMonth: 31,
-              isArchived: false,
-              days: [],
-              currentChainLength: 0,
-              longestChainInMonth: 0,
-              totalLitDays: 0,
-            },
-          },
-        }
-      : {}),
+    enabled: !deferInitialFetch && !initialRoutine,
   });
 
   const routine = todayQuery.data?.routine ?? initialRoutine;
@@ -107,16 +212,17 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
   const [creditBannerPillar, setCreditBannerPillar] = useState<LinkedPillar | null>(null);
   const [templateBanner, setTemplateBanner] = useState(false);
 
-  const syncAllRelatedQueries = (creditedPillar?: LinkedPillar | null, monthKey?: string) => {
+  const syncAllRelatedQueries = (monthKey?: string) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.routine.today });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.routine.byDate(activeDateKey) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(activeDateKey) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.streaks.months });
     if (monthKey) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.streaks.month(monthKey) });
+    } else {
+      void queryClient.invalidateQueries({ queryKey: ['streaks', 'month'] });
     }
-    if (creditedPillar && creditedPillar !== 'none') {
-      void queryClient.invalidateQueries({ queryKey: ['pillars'] });
-    }
+    void queryClient.invalidateQueries({ queryKey: ['pillars'] });
   };
 
   const addBlockMutation = useMutation({
@@ -131,9 +237,11 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
       }),
     onSuccess: (res) => {
       setModalOpen(false);
-      syncAllRelatedQueries(null, res.streak.monthKey);
+      syncAllRelatedQueries(res.streak.monthKey);
     },
   });
+
+  const isEditingSyncedEntity = Boolean(editingBlock?.linkedEntityId);
 
   const updateBlockMutation = useMutation({
     mutationFn: () =>
@@ -142,20 +250,19 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
         startTime,
         endTime,
         notes: notes.trim() || null,
-        linkedPillar,
-        linkedAction,
+        ...(isEditingSyncedEntity ? {} : { linkedPillar, linkedAction }),
       }),
     onSuccess: (res) => {
       setModalOpen(false);
       setEditingBlock(null);
-      syncAllRelatedQueries(null, res.streak.monthKey);
+      syncAllRelatedQueries(res.streak.monthKey);
     },
   });
 
   const deleteBlockMutation = useMutation({
     mutationFn: (blockId: string) => routineApi.deleteBlock(activeDateKey, blockId),
     onSuccess: (res) => {
-      syncAllRelatedQueries(null, res.streak.monthKey);
+      syncAllRelatedQueries(res.streak.monthKey);
     },
   });
 
@@ -167,7 +274,7 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
         setCreditBannerPillar(res.creditedPillar);
         setTimeout(() => setCreditBannerPillar(null), 4500);
       }
-      syncAllRelatedQueries(res.creditedPillar, res.streak.monthKey);
+      syncAllRelatedQueries(res.streak.monthKey);
     },
   });
 
@@ -239,206 +346,240 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
   const completedCount = routine?.completedBlocks ?? 0;
   const totalCount = routine?.totalBlocks ?? 0;
   const completionPercent = routine?.completionPercent ?? 0;
+  const blankLineCount = Math.max(3, MIN_NOTEBOOK_LINES - blocks.length);
 
   return (
     <section aria-label={t('daily.title')} className="flex flex-col gap-4">
-      <GlassCard className="p-5 sm:p-6 text-start">
-        {/* Header */}
-        <div className="flex flex-col gap-4 border-b border-[var(--glass-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
-                <CalendarClock className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <h2 className="text-lg font-extrabold text-[var(--text-primary)] sm:text-xl">
-                {t('daily.title')}
-              </h2>
-              <Badge tone="violet" className="tabular-nums">
-                {formatReadableDate(activeDateKey, language)}
-              </Badge>
-            </div>
-            <p className="mt-1 text-xs sm:text-sm text-[var(--text-muted)]">
-              {t('daily.subtitle')}
-            </p>
-          </div>
+      <span className="sr-only">{t('daily.title')}</span>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {blocks.length > 0 ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                isLoading={saveTemplateMutation.isPending}
-                onClick={() => saveTemplateMutation.mutate()}
+      <div className="routine-book-frame">
+        <article className="routine-book-page text-start">
+          <div className="routine-book-grain" aria-hidden="true" />
+
+          <div className="relative z-[2] flex flex-col">
+            {/* Editorial Book Header */}
+            <header className="flex flex-col items-center text-center">
+              <ThinBowSvg className="h-8 w-[4.5rem] text-[var(--book-accent-ink)] opacity-90" />
+              <h2 className="routine-book-heading m-0 mt-1 text-3xl text-[var(--book-ink)] sm:text-4xl">
+                {t('daily.bookHeading')}
+              </h2>
+              <p
+                dir="ltr"
+                className="routine-book-subheading m-0 mt-1 text-xs text-[var(--book-primary-ink)] opacity-90 sm:text-sm"
               >
-                <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t('daily.saveTemplate')}</span>
-              </Button>
+                {t('daily.bookSubheading')}
+              </p>
+              <ThinHeartSvg
+                className="mt-2 h-4 w-4 text-[var(--book-accent-ink)]"
+                testId="routine-book-heart-top"
+              />
+            </header>
+
+            {/* Auto-Filled Date Line & Controls */}
+            <div className="mt-5 flex flex-col gap-3 border-b border-[var(--book-rule-strong)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+              <p
+                data-testid="routine-book-date-line"
+                className="m-0 flex flex-wrap items-baseline gap-2 text-start text-[var(--book-ink)]"
+              >
+                <span className="routine-book-date text-sm font-semibold text-[var(--book-ink-muted)] sm:text-base">
+                  {t('daily.dateLabel')}:
+                </span>
+                <span className="routine-book-date-value text-[var(--book-ink)] tabular-nums">
+                  {formatReadableDate(activeDateKey, language)}
+                </span>
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {blocks.length > 0 ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                    isLoading={saveTemplateMutation.isPending}
+                    onClick={() => saveTemplateMutation.mutate()}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookmarkCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t('daily.saveTemplate')}</span>
+                    </span>
+                  </Button>
+                ) : null}
+
+                <Button size="sm" className="w-full sm:w-auto" onClick={openAddModal}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('daily.addBlock')}</span>
+                  </span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Subtle Progress Strip */}
+            <div className="mt-3">
+              <div className="mb-1.5 flex items-center justify-between text-xs font-bold tabular-nums">
+                <span className="text-[var(--book-ink-muted)]">
+                  {t('daily.progressLabel', { completed: completedCount, total: totalCount })}
+                </span>
+                <span className="text-[var(--book-primary-ink)]">{completionPercent}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--book-track)]">
+                <div
+                  className="brand-gradient-bg h-full w-full origin-left rtl:origin-right rounded-full transition-transform duration-300 ease-out"
+                  style={{ transform: `scaleX(${Math.min(1, Math.max(0, completionPercent / 100))})` }}
+                />
+              </div>
+            </div>
+
+            {/* Live Feedback Banners */}
+            {creditBannerPillar ? (
+              <div className="anim-fade-in mt-4 flex items-center gap-2 rounded-2xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)]/70 px-4 py-2.5 text-xs font-bold text-[var(--color-accent)]">
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {t('daily.creditedBanner', {
+                    pillar: t(`daily.pillars.${creditBannerPillar}`),
+                  })}
+                </span>
+              </div>
             ) : null}
 
-            <Button size="sm" onClick={openAddModal}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t('daily.addBlock')}</span>
-            </Button>
-          </div>
-        </div>
+            {templateBanner ? (
+              <div className="anim-fade-in mt-4 flex items-center gap-2 rounded-2xl border border-[var(--color-success)]/25 bg-[var(--color-success-soft)] px-4 py-2.5 text-xs font-bold text-[var(--color-success)]">
+                <BookmarkCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t('daily.templateSaved')}</span>
+              </div>
+            ) : null}
 
-        {/* Progress Bar */}
-        <div className="mt-4">
-          <div className="mb-1.5 flex items-center justify-between text-xs font-bold tabular-nums">
-            <span className="text-[var(--text-secondary)]">
-              {t('daily.progressLabel', { completed: completedCount, total: totalCount })}
-            </span>
-            <span className="text-[var(--color-primary)]">{completionPercent}%</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-primary-soft)]">
-            <motion.div
-              className="brand-gradient-bg h-full rounded-full"
-              initial={false}
-              animate={{ width: `${completionPercent}%` }}
-              transition={{ duration: reduceMotion ? 0 : 0.4, ease: 'easeOut' }}
-            />
-          </div>
-        </div>
-
-        {/* Live Feedback Banners */}
-        <AnimatePresence>
-          {creditBannerPillar ? (
-            <motion.div
-              key="credit-banner"
-              initial={reduceMotion ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              {...(reduceMotion ? {} : { exit: { opacity: 0, y: -6 } })}
-              className="mt-4 flex items-center gap-2 rounded-2xl border border-[var(--color-accent)]/25 bg-[var(--color-accent-soft)]/70 px-4 py-2.5 text-xs font-bold text-[var(--color-accent)]"
-            >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                {t('daily.creditedBanner', {
-                  pillar: t(`daily.pillars.${creditBannerPillar}`),
-                })}
-              </span>
-            </motion.div>
-          ) : null}
-
-          {templateBanner ? (
-            <motion.div
-              key="template-banner"
-              initial={reduceMotion ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              {...(reduceMotion ? {} : { exit: { opacity: 0, y: -6 } })}
-              className="mt-4 flex items-center gap-2 rounded-2xl border border-[var(--color-success)]/25 bg-[var(--color-success-soft)] px-4 py-2.5 text-xs font-bold text-[var(--color-success)]"
-            >
-              <BookmarkCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t('daily.templateSaved')}</span>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-
-        {/* Hourly Timeline Blocks */}
-        <div className="mt-5">
-          {blocks.length === 0 ? (
-            <EmptyState
-              icon={<CalendarClock className="h-5 w-5" />}
-              message={t('daily.emptyMessage')}
-              action={
-                <Button size="sm" onClick={openAddModal}>
-                  {t('daily.addBlock')}
-                </Button>
-              }
-            />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {blocks.map((block) => (
-                <motion.div
-                  key={block.id}
-                  layout={!reduceMotion}
-                  className={`flex flex-col gap-3 rounded-2xl border p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                    block.isCompleted
-                      ? 'border-[var(--color-primary-vivid)]/20 bg-[var(--color-primary-soft)]/30'
-                      : 'border-[var(--glass-border)] bg-white/85'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <motion.button
-                      type="button"
-                      {...(reduceMotion ? {} : { whileTap: { scale: 0.9 } })}
-                      onClick={() =>
-                        toggleBlockMutation.mutate({
-                          blockId: block.id,
-                          isCompleted: !block.isCompleted,
-                        })
-                      }
-                      aria-label={block.title}
-                      aria-pressed={block.isCompleted}
-                      className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
-                        block.isCompleted
-                          ? 'brand-gradient-bg border-transparent text-white shadow-sm'
-                          : 'border-[var(--glass-border)] bg-white text-transparent hover:border-[var(--color-primary-vivid)]'
-                      }`}
+            {/* Ruled To-Do List Body */}
+            <div className="mt-4">
+              {blocks.length === 0 ? (
+                <div className="routine-book-empty-line flex flex-col items-start justify-center gap-3 py-3 text-start sm:flex-row sm:items-center sm:justify-between">
+                  <p className="m-0 text-sm text-[var(--book-ink-muted)]">
+                    {t('daily.emptyMessage')}
+                  </p>
+                  <Button size="sm" onClick={openAddModal}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{t('daily.addBlock')}</span>
+                    </span>
+                  </Button>
+                </div>
+              ) : (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {blocks.map((block) => (
+                    <li
+                      key={block.id}
+                      className="border-b border-[var(--book-rule)]"
                     >
-                      <Check className="h-4 w-4" />
-                    </motion.button>
-
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-lg bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-extrabold text-[var(--color-primary)] tabular-nums">
-                          {block.startTime} – {block.endTime}
-                        </span>
-                        <h3
-                          className={`text-sm font-bold ${
-                            block.isCompleted
-                              ? 'line-through text-[var(--text-muted)]'
-                              : 'text-[var(--text-primary)]'
-                          }`}
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleBlockMutation.mutate({
+                              blockId: block.id,
+                              isCompleted: !block.isCompleted,
+                            })
+                          }
+                          aria-label={block.title}
+                          aria-pressed={block.isCompleted}
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-transparent p-0 text-[var(--book-primary-ink)] transition-[transform,background-color] duration-150 active:scale-95 hover:bg-[var(--color-primary-soft)]/30 cursor-pointer"
                         >
-                          {block.title}
-                        </h3>
+                          <HandDrawnCheckboxSvg checked={block.isCompleted} />
+                        </button>
+
+                        <div className="min-w-0 flex-1">
+                          <h3
+                            className={`routine-book-task-text m-0 min-w-0 ${
+                              block.isCompleted
+                                ? 'routine-book-task-completed'
+                                : 'text-[var(--book-ink)]'
+                            }`}
+                          >
+                            {block.title}
+                          </h3>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 pt-0.5">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-semibold text-[var(--book-primary-ink)] opacity-90 tabular-nums">
+                                {block.startTime} – {block.endTime}
+                              </span>
+
+                              <Badge tone={PILLAR_BADGE_TONE[block.linkedPillar]}>
+                                <Link2 className="h-3 w-3" aria-hidden="true" />
+                                <span>{t(`daily.pillars.${block.linkedPillar}`)}</span>
+                              </Badge>
+
+                              {block.linkedPillar !== 'none' ? (
+                                <Badge tone="neutral">
+                                  {t(`daily.actions.${block.linkedAction}`)}
+                                </Badge>
+                              ) : null}
+
+                              {block.pillarCredited ? (
+                                <Badge tone="rose">{t('daily.creditedBadge')}</Badge>
+                              ) : null}
+
+                              {block.notes ? (
+                                <p className="m-0 w-full break-words text-xs text-[var(--book-ink-muted)]">
+                                  {block.notes}
+                                </p>
+                              ) : null}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(block)}
+                                aria-label={t('daily.editBlock')}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-0 bg-transparent text-[var(--book-ink-muted)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] cursor-pointer"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteBlockMutation.mutate(block.id)}
+                                aria-label={t('daily.deleteBlock')}
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border-0 bg-transparent text-[var(--book-ink-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-                      {block.notes ? (
-                        <p className="mt-1 text-xs text-[var(--text-muted)]">{block.notes}</p>
-                      ) : null}
-
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={PILLAR_BADGE_TONE[block.linkedPillar]}>
-                          <Link2 className="h-3 w-3" aria-hidden="true" />
-                          <span>{t(`daily.pillars.${block.linkedPillar}`)}</span>
-                        </Badge>
-
-                        {block.linkedPillar !== 'none' ? (
-                          <Badge tone="neutral">{t(`daily.actions.${block.linkedAction}`)}</Badge>
-                        ) : null}
-
-                        {block.pillarCredited ? (
-                          <Badge tone="rose">{t('daily.creditedBadge')}</Badge>
-                        ) : null}
-                      </div>
-                    </div>
+              {/* Blank Ruled Filler Lines */}
+              <div
+                className="flex flex-col"
+                aria-hidden="true"
+                data-testid="routine-book-blank-lines"
+              >
+                {Array.from({ length: blankLineCount }, (_, idx) => (
+                  <div key={`blank-line-${idx}`} className="routine-book-blank-line">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--book-primary-ink)] opacity-30">
+                      <HandDrawnCheckboxSvg checked={false} />
+                    </span>
                   </div>
-
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(block)}
-                      aria-label={t('daily.editBlock')}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] bg-transparent border-0 cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteBlockMutation.mutate(block.id)}
-                      aria-label={t('daily.form.cancel')}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
-              ))}
+                ))}
+              </div>
             </div>
-          )}
-        </div>
-      </GlassCard>
+
+            {/* Bottom Two-Lines & Heart Ornament */}
+            <div
+              className="mt-6 flex items-center justify-center gap-3 px-4"
+              aria-hidden="true"
+              data-testid="routine-book-footer-ornament"
+            >
+              <span className="h-px flex-1 bg-[var(--book-rule-strong)]" />
+              <ThinHeartSvg className="h-4 w-4 shrink-0 text-[var(--book-accent-ink)]" />
+              <span className="h-px flex-1 bg-[var(--book-rule-strong)]" />
+            </div>
+          </div>
+        </article>
+      </div>
 
       {/* Add / Edit Time-Block Modal */}
       <Modal
@@ -461,7 +602,7 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
             required
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label={t('daily.form.startTime')}
               type="time"
@@ -482,15 +623,23 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
             <span className="text-sm font-semibold text-[var(--text-primary)]">
               {t('daily.form.linkedPillar')}
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            {isEditingSyncedEntity ? (
+              <p className="text-xs font-medium text-[var(--color-primary)]">
+                {t('daily.linkedHint')}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
               {PILLAR_OPTIONS.map((pillarKey) => {
                 const selected = linkedPillar === pillarKey;
                 return (
                   <button
                     key={pillarKey}
                     type="button"
+                    disabled={isEditingSyncedEntity}
                     onClick={() => handlePillarChange(pillarKey)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-11 rounded-full px-3.5 py-2 text-xs font-bold transition-all ${
+                      isEditingSyncedEntity ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'
+                    } ${
                       selected
                         ? 'brand-gradient-bg text-white shadow-sm'
                         : 'border border-[var(--glass-border)] bg-white text-[var(--text-secondary)] hover:border-[var(--color-primary)]/40'
@@ -510,8 +659,9 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
               </span>
               <select
                 value={linkedAction}
+                disabled={isEditingSyncedEntity}
                 onChange={(e) => setLinkedAction(e.target.value as LinkedAction)}
-                className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm text-[var(--text-primary)]"
+                className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm text-[var(--text-primary)] disabled:opacity-75"
               >
                 {ACTIONS_BY_PILLAR[linkedPillar].map((actionKey) => (
                   <option key={actionKey} value={actionKey}>
@@ -529,7 +679,7 @@ export function DailyRoutineSection({ initialRoutine }: DailyRoutineSectionProps
             onChange={(e) => setNotes(e.target.value)}
           />
 
-          <div className="mt-2 flex items-center justify-end gap-2">
+          <div className="mt-2 flex flex-wrap-reverse items-center justify-end gap-2">
             <Button variant="ghost" onClick={() => setModalOpen(false)}>
               {t('daily.form.cancel')}
             </Button>

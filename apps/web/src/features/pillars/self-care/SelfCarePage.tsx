@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CareCategory } from '@routine/shared';
-import { Check, Droplets, HeartHandshake, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
+import {
+  Check,
+  Droplets,
+  HeartHandshake,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../../components/ui/Badge';
@@ -8,12 +17,14 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { GlassCard } from '../../../components/ui/GlassCard';
 import { Input } from '../../../components/ui/Input';
+import { Modal } from '../../../components/ui/Modal';
 import { PillarPageHeader } from '../../../components/ui/PillarPageHeader';
 import { ProgressRing } from '../../../components/ui/ProgressRing';
 import { getTodayDateKey } from '../../../lib/date';
 import { queryKeys } from '../../../lib/queryKeys';
 import { useAuthStore } from '../../../stores/authStore';
-import { selfCareApi } from '../pillarsApi';
+import { selfCareApi, type CareRoutineDto } from '../pillarsApi';
+import { invalidateRoutineSync } from '../syncQueries';
 
 const CATEGORIES: readonly CareCategory[] = ['skincare', 'haircare', 'bodycare'];
 
@@ -50,7 +61,7 @@ export function SelfCarePage() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.selfCare.dailyLogs(today) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.selfCare.water(today) });
     void queryClient.invalidateQueries({ queryKey: ['pillars', 'selfCare', 'routines'] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(today) });
+    invalidateRoutineSync(queryClient);
   };
 
   const logWaterMutation = useMutation({
@@ -72,19 +83,57 @@ export function SelfCarePage() {
   const [stepSlot, setStepSlot] = useState<'am' | 'pm' | 'any'>('am');
 
   const createRoutineMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (finalSteps: { title: string; timeSlot: 'am' | 'pm' | 'any' }[]) =>
       selfCareApi.createRoutine({
         category: routineCategory,
         title: routineTitle.trim(),
         frequency: 'daily',
         daysOfWeek: [],
-        steps: stepsList.map((s, order) => ({ ...s, order })),
+        steps: finalSteps.map((s, order) => ({ ...s, order })),
         isActive: true,
       }),
     onSuccess: () => {
       setRoutineTitle('');
       setStepsList([]);
       setStepDraft('');
+      invalidateSelfCare();
+    },
+  });
+
+  // Edit routine modal state
+  const [editingRoutine, setEditingRoutine] = useState<CareRoutineDto | null>(null);
+  const [editRoutineTitle, setEditRoutineTitle] = useState('');
+  const [editSteps, setEditSteps] = useState<
+    { id?: string; title: string; timeSlot: 'am' | 'pm' | 'any' }[]
+  >([]);
+  const [editNewStepTitle, setEditNewStepTitle] = useState('');
+  const [editNewStepSlot, setEditNewStepSlot] = useState<'am' | 'pm' | 'any'>('am');
+
+  const openEditRoutineModal = (routine: CareRoutineDto) => {
+    setEditingRoutine(routine);
+    setEditRoutineTitle(routine.title);
+    setEditSteps(
+      routine.steps.map((s) => ({ id: s.id, title: s.title, timeSlot: s.timeSlot })),
+    );
+    setEditNewStepTitle('');
+    setEditNewStepSlot('am');
+  };
+
+  const updateRoutineMutation = useMutation({
+    mutationFn: () =>
+      selfCareApi.updateRoutine(editingRoutine!.id, {
+        title: editRoutineTitle.trim(),
+        steps: editSteps
+          .filter((s) => s.title.trim())
+          .map((s, order) => ({
+            ...(s.id ? { id: s.id } : {}),
+            title: s.title.trim(),
+            timeSlot: s.timeSlot,
+            order,
+          })),
+      }),
+    onSuccess: () => {
+      setEditingRoutine(null);
       invalidateSelfCare();
     },
   });
@@ -116,21 +165,7 @@ export function SelfCarePage() {
           : [];
     if (!routineTitle.trim() || finalSteps.length === 0) return;
 
-    selfCareApi
-      .createRoutine({
-        category: routineCategory,
-        title: routineTitle.trim(),
-        frequency: 'daily',
-        daysOfWeek: [],
-        steps: finalSteps.map((s, order) => ({ ...s, order })),
-        isActive: true,
-      })
-      .then(() => {
-        setRoutineTitle('');
-        setStepsList([]);
-        setStepDraft('');
-        invalidateSelfCare();
-      });
+    createRoutineMutation.mutate(finalSteps);
   };
 
   const water = waterQuery.data;
@@ -149,12 +184,12 @@ export function SelfCarePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Daily Water Intake + Routine Builder */}
         <div className="flex flex-col gap-5 lg:col-span-5">
-          <GlassCard className="p-5 text-start">
-            <div className="flex items-center gap-4">
+          <GlassCard className="p-4 sm:p-5 text-start">
+            <div className="flex flex-wrap items-center gap-4">
               <ProgressRing value={water?.percentage ?? 0} size={96} strokeWidth={9} />
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--text-primary)]">
-                  <Droplets className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+                  <Droplets className="h-4 w-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
                   <span>{t('selfCare.water.title')}</span>
                 </h2>
                 <p className="mt-1 text-sm font-bold text-[var(--color-primary)] tabular-nums">
@@ -200,7 +235,7 @@ export function SelfCarePage() {
                 const ml = Number(customMlInput);
                 if (ml >= 50 && ml <= 2000) logWaterMutation.mutate(ml);
               }}
-              className="mt-4 flex gap-2"
+              className="mt-4 flex flex-wrap gap-2"
             >
               <input
                 type="number"
@@ -210,7 +245,7 @@ export function SelfCarePage() {
                 value={customMlInput}
                 onChange={(e) => setCustomMlInput(e.target.value)}
                 aria-label={t('selfCare.water.customMl')}
-                className="w-28 min-h-9 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm tabular-nums"
+                className="min-h-11 min-w-0 flex-1 sm:flex-initial sm:w-28 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm tabular-nums"
               />
               <Button type="submit" size="sm" variant="secondary">
                 {t('common.add')}
@@ -225,9 +260,9 @@ export function SelfCarePage() {
                   updateWaterMutation.mutate({ targetMl: target });
                 }
               }}
-              className="mt-4 flex items-end gap-2 border-t border-[var(--glass-border)] pt-4"
+              className="mt-4 flex flex-wrap items-end gap-2 border-t border-[var(--glass-border)] pt-4"
             >
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <Input
                   label={t('selfCare.water.targetMl')}
                   type="number"
@@ -245,7 +280,7 @@ export function SelfCarePage() {
           </GlassCard>
 
           {/* Custom Routine Builder */}
-          <GlassCard className="p-5 text-start">
+          <GlassCard className="p-4 sm:p-5 text-start">
             <h2 className="mb-3 text-base font-extrabold text-[var(--text-primary)]">
               {t('selfCare.routines.builderTitle')}
             </h2>
@@ -258,7 +293,7 @@ export function SelfCarePage() {
                 <select
                   value={routineCategory}
                   onChange={(e) => setRoutineCategory(e.target.value as CareCategory)}
-                  className="min-h-10 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm"
+                  className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -283,41 +318,51 @@ export function SelfCarePage() {
                 {stepsList.map((s, idx) => (
                   <div
                     key={`${s.title}-${idx}`}
-                    className="flex items-center justify-between rounded-xl bg-[var(--bg-canvas)] px-3 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-canvas)] ps-3 pe-1 py-1 text-xs"
                   >
-                    <span className="font-medium">
+                    <span className="min-w-0 break-words font-medium">
                       {s.title} ({t(`selfCare.routines.timeSlot.${s.timeSlot}`)})
                     </span>
                     <button
                       type="button"
                       onClick={() => setStepsList((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-[var(--text-muted)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
+                      aria-label={t('common.delete')}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base text-[var(--text-muted)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
                     >
                       ×
                     </button>
                   </div>
                 ))}
 
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     value={stepDraft}
                     onChange={(e) => setStepDraft(e.target.value)}
                     placeholder={t('selfCare.routines.stepPlaceholder')}
-                    className="flex-1 min-h-9 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-xs"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-xs"
                   />
-                  <select
-                    value={stepSlot}
-                    onChange={(e) => setStepSlot(e.target.value as 'am' | 'pm' | 'any')}
-                    className="min-h-9 rounded-xl border border-[var(--glass-border)] bg-white px-2 text-xs"
-                  >
-                    <option value="am">{t('selfCare.routines.timeSlot.am')}</option>
-                    <option value="pm">{t('selfCare.routines.timeSlot.pm')}</option>
-                    <option value="any">{t('selfCare.routines.timeSlot.any')}</option>
-                  </select>
-                  <Button type="button" size="sm" variant="secondary" onClick={handleAddDraftStep}>
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
+                  <div className="flex gap-2">
+                    <select
+                      value={stepSlot}
+                      onChange={(e) => setStepSlot(e.target.value as 'am' | 'pm' | 'any')}
+                      aria-label={t('selfCare.routines.steps')}
+                      className="min-h-11 flex-1 sm:flex-initial rounded-xl border border-[var(--glass-border)] bg-white px-2.5 text-xs"
+                    >
+                      <option value="am">{t('selfCare.routines.timeSlot.am')}</option>
+                      <option value="pm">{t('selfCare.routines.timeSlot.pm')}</option>
+                      <option value="any">{t('selfCare.routines.timeSlot.any')}</option>
+                    </select>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      aria-label={t('selfCare.routines.addStep')}
+                      onClick={handleAddDraftStep}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -329,7 +374,7 @@ export function SelfCarePage() {
         </div>
 
         {/* Right Column: Today's Checklist */}
-        <GlassCard className="p-5 text-start lg:col-span-7">
+        <GlassCard className="p-4 sm:p-5 text-start lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-[var(--text-primary)]">
@@ -341,13 +386,13 @@ export function SelfCarePage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {(['all', ...CATEGORIES] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold cursor-pointer ${
+                  className={`min-h-11 min-w-11 rounded-full px-4 py-2 text-xs font-bold cursor-pointer ${
                     selectedCategory === cat
                       ? 'brand-gradient-bg text-white'
                       : 'border border-[var(--glass-border)] bg-white text-[var(--text-secondary)]'
@@ -369,25 +414,35 @@ export function SelfCarePage() {
               {visibleRoutines.map((routine) => (
                 <div
                   key={routine.id}
-                  className="rounded-2xl border border-[var(--glass-border)] bg-white/80 p-4"
+                  className="rounded-2xl border border-[var(--glass-border)] bg-white/80 p-3.5 sm:p-4"
                 >
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-[var(--text-primary)]">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h3 className="break-words text-sm font-extrabold text-[var(--text-primary)]">
                         {routine.title}
                       </h3>
                       <Badge tone="rose">
                         {t(`selfCare.routines.categories.${routine.category}`)}
                       </Badge>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteRoutineMutation.mutate(routine.id)}
-                      aria-label={t('common.delete')}
-                      className="text-[var(--text-muted)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditRoutineModal(routine)}
+                        aria-label={t('selfCare.routines.editTitle')}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] bg-transparent border-0 cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteRoutineMutation.mutate(routine.id)}
+                        aria-label={t('common.delete')}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-2">
@@ -404,11 +459,11 @@ export function SelfCarePage() {
                               completed: !done,
                             })
                           }
-                          className="flex items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-white px-3 py-2 text-start cursor-pointer hover:border-[var(--color-primary-vivid)]/40"
+                          className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] bg-white px-3 py-2 text-start cursor-pointer hover:border-[var(--color-primary-vivid)]/40"
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <span
-                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
                                 done
                                   ? 'brand-gradient-bg border-transparent text-white'
                                   : 'border-[var(--glass-border)] text-transparent'
@@ -417,7 +472,7 @@ export function SelfCarePage() {
                               <Check className="h-3.5 w-3.5" />
                             </span>
                             <span
-                              className={`text-sm font-medium ${
+                              className={`min-w-0 break-words text-sm font-medium ${
                                 done
                                   ? 'line-through text-[var(--text-muted)]'
                                   : 'text-[var(--text-primary)]'
@@ -426,7 +481,7 @@ export function SelfCarePage() {
                               {step.title}
                             </span>
                           </div>
-                          <Badge tone="neutral">
+                          <Badge tone="neutral" className="shrink-0">
                             {t(`selfCare.routines.timeSlot.${step.timeSlot}`)}
                           </Badge>
                         </button>
@@ -439,6 +494,124 @@ export function SelfCarePage() {
           )}
         </GlassCard>
       </div>
+
+      {/* Edit Care Routine Modal */}
+      <Modal
+        open={Boolean(editingRoutine)}
+        onClose={() => setEditingRoutine(null)}
+        title={t('selfCare.routines.editTitle')}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editRoutineTitle.trim() || editSteps.filter((s) => s.title.trim()).length === 0) {
+              return;
+            }
+            updateRoutineMutation.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <Input
+            label={t('selfCare.routines.routineName')}
+            value={editRoutineTitle}
+            onChange={(e) => setEditRoutineTitle(e.target.value)}
+            required
+          />
+
+          <div className="flex flex-col gap-2 text-start">
+            <span className="text-sm font-semibold text-[var(--text-primary)]">
+              {t('selfCare.routines.steps')}
+            </span>
+            {editSteps.map((step, index) => (
+              <div key={step.id ?? `new-${index}`} className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={step.title}
+                  onChange={(e) =>
+                    setEditSteps((prev) =>
+                      prev.map((item, i) =>
+                        i === index ? { ...item, title: e.target.value } : item,
+                      ),
+                    )
+                  }
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm"
+                />
+                <select
+                  value={step.timeSlot}
+                  onChange={(e) =>
+                    setEditSteps((prev) =>
+                      prev.map((item, i) =>
+                        i === index
+                          ? { ...item, timeSlot: e.target.value as 'am' | 'pm' | 'any' }
+                          : item,
+                      ),
+                    )
+                  }
+                  className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-2.5 text-xs"
+                >
+                  <option value="am">{t('selfCare.routines.timeSlot.am')}</option>
+                  <option value="pm">{t('selfCare.routines.timeSlot.pm')}</option>
+                  <option value="any">{t('selfCare.routines.timeSlot.any')}</option>
+                </select>
+                {editSteps.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditSteps((prev) => prev.filter((_, i) => i !== index))}
+                    aria-label={t('common.delete')}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={editNewStepTitle}
+                onChange={(e) => setEditNewStepTitle(e.target.value)}
+                placeholder={t('selfCare.routines.stepPlaceholder')}
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-xs"
+              />
+              <select
+                value={editNewStepSlot}
+                onChange={(e) => setEditNewStepSlot(e.target.value as 'am' | 'pm' | 'any')}
+                className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-2 text-xs"
+              >
+                <option value="am">{t('selfCare.routines.timeSlot.am')}</option>
+                <option value="pm">{t('selfCare.routines.timeSlot.pm')}</option>
+                <option value="any">{t('selfCare.routines.timeSlot.any')}</option>
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                aria-label={t('selfCare.routines.addStep')}
+                onClick={() => {
+                  if (!editNewStepTitle.trim()) return;
+                  setEditSteps((prev) => [
+                    ...prev,
+                    { title: editNewStepTitle.trim(), timeSlot: editNewStepSlot },
+                  ]);
+                  setEditNewStepTitle('');
+                }}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap-reverse justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditingRoutine(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" isLoading={updateRoutineMutation.isPending}>
+              {t('common.save')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

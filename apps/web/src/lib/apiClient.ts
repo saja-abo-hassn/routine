@@ -17,11 +17,14 @@ const SKIP_REFRESH_PATHS = [
   '/api/v1/auth/reset-password',
 ];
 
+export const CSRF_HEADER_VALUE = 'RoutineWeb';
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
+    'X-Requested-With': CSRF_HEADER_VALUE,
   },
 });
 
@@ -34,7 +37,12 @@ export async function refreshAccessTokenSingleFlight(): Promise<string> {
       .post<AuthSessionResponse>(
         `${API_BASE_URL}/api/v1/auth/refresh`,
         {},
-        { withCredentials: true },
+        {
+          withCredentials: true,
+          headers: {
+            'X-Requested-With': CSRF_HEADER_VALUE,
+          },
+        },
       )
       .then((response) => {
         const payload = response.data as Partial<AuthSessionResponse> | undefined;

@@ -6,6 +6,7 @@ import {
   MonthKeySchema,
   UpdateAdhkarCounterSchema,
   UpdateAyahReflectionSchema,
+  UpdateQuranProgressSchema,
 } from '@routine/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
@@ -56,6 +57,11 @@ export function createSpiritualPillarRouter(deps: SpiritualPillarRouterDeps): Ro
     '/api/v1/pillars/spiritual/quran',
     validateRequest({ body: CreateQuranProgressSchema }),
     controller.createQuran,
+  );
+  router.patch(
+    '/api/v1/pillars/spiritual/quran/:id',
+    validateRequest({ params: IdParams, body: UpdateQuranProgressSchema }),
+    controller.updateQuran,
   );
   router.delete(
     '/api/v1/pillars/spiritual/quran/:id',

@@ -5,3 +5,8 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+overrides:
+  mongodb: '>=7.9.0 <8.0.0'
+  nodemailer: '>=10.1.4'
+  i18next: '>=26.3.4'
+  parse5: '>=8.1.1'

@@ -26,7 +26,9 @@ import type {
   UpdateArticleInput,
   UpdateAyahReflectionInput,
   UpdateBookInput,
+  UpdateCareRoutineInput,
   UpdatePodcastInput,
+  UpdateQuranProgressInput,
   UpdateWorkTaskInput,
   UpdateWorkoutLogInput,
   UpsertDailyMealsInput,
@@ -208,6 +210,7 @@ export const workApi = {
 export interface AdhkarCatalogItemDto {
   id: string;
   category: AdhkarCategory;
+  hisnId?: number;
   titleAr: string;
   titleEn: string;
   arabicText: string;
@@ -215,6 +218,8 @@ export interface AdhkarCatalogItemDto {
   targetCount: number;
   sourceAr: string;
   sourceEn: string;
+  virtueAr?: string;
+  virtueEn?: string;
 }
 
 export interface AdhkarSectionState {
@@ -238,6 +243,7 @@ export interface QuranEntryDto {
   toAyah: number;
   dimensions: { read: boolean; memorized: boolean; understood: boolean };
   notes: string | null;
+  completed?: boolean;
 }
 
 export interface AyahReflectionDto {
@@ -272,6 +278,8 @@ export const spiritualApi = {
     ).data,
   createQuran: async (payload: CreateQuranProgressInput) =>
     (await apiClient.post<{ entry: QuranEntryDto }>('/api/v1/pillars/spiritual/quran', payload)).data.entry,
+  updateQuran: async (id: string, payload: UpdateQuranProgressInput) =>
+    (await apiClient.patch<{ entry: QuranEntryDto }>(`/api/v1/pillars/spiritual/quran/${id}`, payload)).data.entry,
   deleteQuran: async (id: string) => apiClient.delete(`/api/v1/pillars/spiritual/quran/${id}`),
   listReflections: async (favoriteOnly = false) =>
     (
@@ -344,6 +352,9 @@ export const selfCareApi = {
   createRoutine: async (payload: CreateCareRoutineInput) =>
     (await apiClient.post<{ routine: CareRoutineDto }>('/api/v1/pillars/self-care/routines', payload)).data
       .routine,
+  updateRoutine: async (id: string, payload: UpdateCareRoutineInput) =>
+    (await apiClient.patch<{ routine: CareRoutineDto }>(`/api/v1/pillars/self-care/routines/${id}`, payload))
+      .data.routine,
   deleteRoutine: async (id: string) => apiClient.delete(`/api/v1/pillars/self-care/routines/${id}`),
   getDailyLogs: async (dateKey: string) =>
     (await apiClient.get<CareDailyStatusResponse>(`/api/v1/pillars/self-care/logs/${dateKey}`)).data,

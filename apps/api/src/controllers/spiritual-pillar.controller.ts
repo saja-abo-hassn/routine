@@ -3,6 +3,7 @@ import type {
   CreateQuranProgressInput,
   UpdateAdhkarCounterInput,
   UpdateAyahReflectionInput,
+  UpdateQuranProgressInput,
 } from '@routine/shared';
 import type { RequestHandler } from 'express';
 import type { SpiritualService } from '../services/spiritual.service.js';
@@ -18,6 +19,7 @@ export interface SpiritualPillarController {
   updateAdhkarCounter: RequestHandler;
   listQuran: RequestHandler;
   createQuran: RequestHandler;
+  updateQuran: RequestHandler;
   deleteQuran: RequestHandler;
   listReflections: RequestHandler;
   createReflection: RequestHandler;
@@ -30,6 +32,7 @@ export function createSpiritualPillarController(
 ): SpiritualPillarController {
   return {
     getAdhkarCatalog: (_request, response) => {
+      response.setHeader('Cache-Control', 'private, max-age=3600');
       response.status(200).json(spiritualService.getAdhkarCatalog());
     },
 
@@ -90,6 +93,20 @@ export function createSpiritualPillarController(
           request.body as CreateQuranProgressInput,
         );
         response.status(201).json({ entry });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    updateQuran: async (request, response, next) => {
+      try {
+        const { id } = getValidatedParams<{ id: string }>(request);
+        const entry = await spiritualService.updateQuranProgress(
+          requireAuthUserId(request),
+          id,
+          request.body as UpdateQuranProgressInput,
+        );
+        response.status(200).json({ entry });
       } catch (error) {
         next(error);
       }

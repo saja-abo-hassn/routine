@@ -1,5 +1,4 @@
 import { ArrowLeft } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -13,19 +12,13 @@ interface PillarPageHeaderProps {
 
 export function PillarPageHeader({ icon, title, subtitle, actions }: PillarPageHeaderProps) {
   const { t } = useTranslation('pillars');
-  const reduceMotion = useReducedMotion();
 
   return (
-    <motion.header
-      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.35 }}
-      className="mb-6 flex flex-col gap-4 border-b border-[var(--glass-border)] pb-5 sm:flex-row sm:items-end sm:justify-between"
-    >
+    <header className="anim-slide-up mb-6 flex flex-col gap-4 border-b border-[var(--glass-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="text-start">
         <Link
           to="/dashboard"
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] no-underline hover:text-[var(--color-accent)]"
+          className="mb-1 inline-flex min-h-11 items-center gap-1.5 pe-2 text-xs font-semibold text-[var(--color-primary)] no-underline hover:text-[var(--color-accent)]"
         >
           <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
           <span>{t('backToDashboard')}</span>
@@ -48,6 +41,6 @@ export function PillarPageHeader({ icon, title, subtitle, actions }: PillarPageH
       </div>
 
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </motion.header>
+    </header>
   );
 }

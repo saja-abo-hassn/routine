@@ -18,6 +18,7 @@ export interface WorkTaskRecord {
   priority: TaskPriority;
   status: TaskStatus;
   completedAt: Date | null;
+  sourceRoutineBlockId?: string | null;
   createdAt: Date;
 }
 
@@ -103,6 +104,7 @@ function mapTask(doc: WorkTaskDocument): WorkTaskRecord {
     priority: doc.priority,
     status: doc.status,
     completedAt: doc.completedAt,
+    sourceRoutineBlockId: doc.sourceRoutineBlockId ?? null,
     createdAt: doc.createdAt,
   };
 }

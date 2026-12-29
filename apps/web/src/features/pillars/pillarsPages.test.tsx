@@ -175,6 +175,103 @@ describe('5 Pillar Workspace Pages', () => {
     await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
   });
 
+  it('filters Adhkar by time, status, and diacritic-insensitive search with live progress bar', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(spiritualApi, 'getCatalog').mockResolvedValue({
+      morning: [
+        {
+          id: 'morning-tasbih',
+          category: 'morning',
+          titleAr: 'سبحان الله وبحمده',
+          titleEn: 'Glory and Praise',
+          arabicText: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ',
+          englishTranslation: 'Glory be to Allah.',
+          targetCount: 100,
+          sourceAr: 'مسلم (2692) — حصن المسلم',
+          sourceEn: 'Muslim (2692) — Hisn al-Muslim',
+        },
+        {
+          id: 'morning-asbahna',
+          category: 'morning',
+          titleAr: 'أصبحنا وأصبح الملك لله',
+          titleEn: 'Morning Sovereignty',
+          arabicText: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ',
+          englishTranslation: 'We have entered the morning.',
+          targetCount: 1,
+          sourceAr: 'مسلم (2723) — حصن المسلم',
+          sourceEn: 'Muslim (2723) — Hisn al-Muslim',
+        },
+      ],
+      evening: [
+        {
+          id: 'evening-kalimat',
+          category: 'evening',
+          titleAr: 'أعوذ بكلمات الله التامات',
+          titleEn: 'Refuge in Perfect Words',
+          arabicText: 'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ',
+          englishTranslation: 'I seek refuge in the perfect words of Allah.',
+          targetCount: 3,
+          sourceAr: 'أحمد (7898) — حصن المسلم',
+          sourceEn: 'Ahmad (7898) — Hisn al-Muslim',
+        },
+      ],
+      sleep: [],
+    });
+    vi.spyOn(spiritualApi, 'getDailyAdhkar').mockResolvedValue({
+      dateKey: '2026-12-05',
+      completedSections: 0,
+      totalSections: 3,
+      sections: {
+        morning: {
+          completed: false,
+          counters: [
+            { dhikrId: 'morning-tasbih', currentCount: 5, targetCount: 100 },
+            { dhikrId: 'morning-asbahna', currentCount: 1, targetCount: 1 },
+          ],
+        },
+        evening: {
+          completed: false,
+          counters: [{ dhikrId: 'evening-kalimat', currentCount: 0, targetCount: 3 }],
+        },
+        sleep: { completed: false, counters: [] },
+      },
+    });
+    vi.spyOn(spiritualApi, 'listQuran').mockResolvedValue({
+      entries: [],
+      summary: { readCount: 0, memorizedCount: 0, understoodCount: 0 },
+    });
+    vi.spyOn(spiritualApi, 'listReflections').mockResolvedValue([]);
+
+    renderPage(<SpiritualPage />);
+    expect(await screen.findByText('Glory and Praise')).toBeInTheDocument();
+    expect(screen.getByText('Refuge in Perfect Words')).toBeInTheDocument();
+
+    // 1 of 3 completed overall -> 33%
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33');
+
+    // Time filter: Evening only
+    await user.click(screen.getByRole('button', { name: /Evening/i }));
+    expect(screen.getByText('Refuge in Perfect Words')).toBeInTheDocument();
+    expect(screen.queryByText('Glory and Praise')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+
+    // Time filter: Morning (1 of 2 completed -> 50%)
+    await user.click(screen.getByRole('button', { name: /Morning/i }));
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+
+    // Status filter: Completed
+    await user.click(screen.getByRole('button', { name: 'Completed', pressed: false }));
+    expect(screen.getByText('Morning Sovereignty')).toBeInTheDocument();
+    expect(screen.queryByText('Glory and Praise')).not.toBeInTheDocument();
+
+    // Status filter: Incomplete + diacritic-insensitive Arabic search
+    await user.click(screen.getByRole('button', { name: 'Incomplete', pressed: false }));
+    const searchInput = screen.getByRole('searchbox', { name: /Search Adhkar/i });
+    await user.type(searchInput, 'سبحان الله');
+    expect(screen.getByText('Glory and Praise')).toBeInTheDocument();
+    expect(screen.queryByText('Morning Sovereignty')).not.toBeInTheDocument();
+  });
+
   it('renders SelfCarePage water progress and quick-add buttons', async () => {
     const user = userEvent.setup();
     vi.spyOn(selfCareApi, 'getDailyLogs').mockResolvedValue({
@@ -364,7 +461,7 @@ describe('5 Pillar Workspace Pages', () => {
     });
 
     expect(apptDayButton).toHaveAttribute('data-has-appointments', 'true');
-    expect(apptDayButton.className).toContain('#FCE7F3');
+    expect(apptDayButton.className).toContain('bg-[var(--calendar-appt-bg)]');
     expect(taskDayButton).toHaveAttribute('data-has-appointments', 'false');
     expect(taskDayButton).toHaveAttribute('data-has-tasks', 'true');
     expect(screen.getByText('Appointments')).toBeInTheDocument();
@@ -428,6 +525,6 @@ describe('5 Pillar Workspace Pages', () => {
       name: new RegExp(`${targetDayKey}: 0 tasks, 1 appointments`),
     });
     expect(highlightedDay).toHaveAttribute('data-has-appointments', 'true');
-    expect(highlightedDay.className).toContain('#FCE7F3');
+    expect(highlightedDay.className).toContain('bg-[var(--calendar-appt-bg)]');
   });
 });

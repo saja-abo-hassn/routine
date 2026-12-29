@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { PreferenceSchema } from './preferences.js';
 
 describe('PreferenceSchema', () => {
-  it('accepts the supported language and theme values at record version 1', () => {
-    expect(
-      PreferenceSchema.safeParse({
-        language: 'ar',
-        theme: 'dark',
-        version: 1,
-      }).success,
-    ).toBe(true);
-  });
+  it.each(['light', 'sunset', 'dark', 'auto'] as const)(
+    'accepts the supported language and %s theme values at record version 1',
+    (theme) => {
+      expect(
+        PreferenceSchema.safeParse({
+          language: 'ar',
+          theme,
+          version: 1,
+        }).success,
+      ).toBe(true);
+    },
+  );
 
   it.each([
     { language: 'fr', theme: 'light', version: 1 },

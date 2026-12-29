@@ -11,6 +11,7 @@ import {
   type HealthPillarRouterDeps,
 } from './health-pillar.routes.js';
 import { createRoutineRouter, type RoutineRouterDeps } from './routine.routes.js';
+import { createSocialRouter, type SocialRouterDeps } from './social.routes.js';
 import {
   createSelfCarePillarRouter,
   type SelfCarePillarRouterDeps,
@@ -37,6 +38,7 @@ export interface RouteDependencies {
   routine?: RoutineRouterDeps;
   streaks?: StreakRouterDeps;
   dashboard?: DashboardRouterDeps;
+  social?: SocialRouterDeps;
 }
 
 export function registerRoutes(deps: RouteDependencies = {}): Router {
@@ -68,6 +70,7 @@ export function registerRoutes(deps: RouteDependencies = {}): Router {
   if (deps.routine) router.use(createRoutineRouter(deps.routine));
   if (deps.streaks) router.use(createStreakRouter(deps.streaks));
   if (deps.dashboard) router.use(createDashboardRouter(deps.dashboard));
+  if (deps.social) router.use(createSocialRouter(deps.social));
 
   return router;
 }

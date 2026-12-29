@@ -27,6 +27,24 @@ function isMongooseValidationOrCastError(error: unknown): error is { name: strin
   );
 }
 
+function isPayloadTooLargeError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (('type' in error && (error as { type?: unknown }).type === 'entity.too.large') ||
+      ('status' in error && (error as { status?: unknown }).status === 413))
+  );
+}
+
+function isInvalidJsonError(error: unknown): boolean {
+  return (
+    error instanceof SyntaxError &&
+    'status' in error &&
+    (error as { status?: unknown }).status === 400 &&
+    'body' in error
+  );
+}
+
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
   void _next;
 
@@ -36,6 +54,26 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
         code: error.code,
         message: error.message,
         ...(error.details !== undefined ? { details: error.details } : {}),
+      },
+    });
+    return;
+  }
+
+  if (isPayloadTooLargeError(error)) {
+    response.status(413).json({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'The request payload exceeds the maximum allowed size.',
+      },
+    });
+    return;
+  }
+
+  if (isInvalidJsonError(error)) {
+    response.status(400).json({
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON request body.',
       },
     });
     return;

@@ -5,6 +5,9 @@ export interface UserDocument extends Document {
   _id: Types.ObjectId;
   fullName: string;
   email: string;
+  username?: string | null;
+  bio: string;
+  avatarUrl: string | null;
   passwordHash: string;
   preferredLanguage: Language;
   timezone: string;
@@ -29,6 +32,26 @@ const UserSchema = new Schema<UserDocument>(
       unique: true,
       lowercase: true,
       trim: true,
+    },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      minlength: 3,
+      maxlength: 24,
+      match: /^[a-z0-9](?:[a-z0-9._]*[a-z0-9])?$/,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 240,
+      default: '',
+    },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: 250000,
+      default: null,
     },
     passwordHash: {
       type: String,
@@ -59,6 +82,14 @@ const UserSchema = new Schema<UserDocument>(
   {
     timestamps: true,
     versionKey: false,
+  },
+);
+
+UserSchema.index(
+  { username: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { username: { $type: 'string' } },
   },
 );
 

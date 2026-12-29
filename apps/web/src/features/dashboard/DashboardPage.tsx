@@ -9,7 +9,7 @@ import {
   MoonStar,
   Sparkles,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -26,7 +26,6 @@ import { fetchDashboardSummaryApi } from './dashboardApi';
 
 export function DashboardPage() {
   const { t, i18n } = useTranslation('dashboard');
-  const reduceMotion = useReducedMotion();
   const user = useAuthStore((state) => state.user);
   const storeLang = useUiStore((state) => state.language);
   const language = i18n.language === 'ar' ? 'ar' : storeLang;
@@ -48,6 +47,16 @@ export function DashboardPage() {
   });
 
   const summary = summaryQuery.data;
+
+  useEffect(() => {
+    if (!summary) return;
+    queryClient.setQueryData(queryKeys.routine.today, {
+      routine: summary.routine,
+      streak: summary.streak,
+    });
+    queryClient.setQueryData(queryKeys.streaks.month(summary.streak.monthKey), summary.streak);
+  }, [queryClient, summary]);
+
   const firstName = user?.fullName.trim().split(/\s+/)[0] ?? '';
 
   const pillarCards = [
@@ -171,12 +180,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-7">
       {/* Animated Welcome Header */}
-      <motion.section
-        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="text-start"
-      >
+      <section className="anim-slide-up text-start">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {firstName ? (
             <Badge tone="violet">
@@ -195,15 +199,11 @@ export function DashboardPage() {
         <p className="mt-2 max-w-2xl text-sm text-[var(--text-muted)] sm:text-base">
           {t('subtitle')}
         </p>
-      </motion.section>
+      </section>
 
       {/* Due Work Reminders Alert Strip */}
       {summary && summary.dueReminders.length > 0 ? (
-        <motion.section
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          aria-label={t('dueReminders.title')}
-        >
+        <section className="anim-fade-in" aria-label={t('dueReminders.title')}>
           <GlassCard className="border-[var(--color-accent)]/30 bg-[var(--color-accent-soft)]/50 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3 text-start">
@@ -227,7 +227,7 @@ export function DashboardPage() {
                         <button
                           type="button"
                           onClick={() => dismissReminderMutation.mutate(reminder.id)}
-                          className="text-[var(--color-accent)] font-semibold underline cursor-pointer bg-transparent border-0 p-0"
+                          className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-[var(--color-accent)] font-semibold underline cursor-pointer bg-transparent border-0"
                         >
                           {t('dueReminders.dismiss')}
                         </button>
@@ -238,7 +238,7 @@ export function DashboardPage() {
               </div>
             </div>
           </GlassCard>
-        </motion.section>
+        </section>
       ) : null}
 
       {/* Error Banner */}
@@ -254,26 +254,16 @@ export function DashboardPage() {
       {/* The 5 Core Life-Pillar Cards */}
       <section aria-label="Life Pillars">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {pillarCards.map((card, index) => {
+          {pillarCards.map((card) => {
             const Icon = card.Icon;
             return (
-              <motion.div
-                key={card.key}
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.4,
-                  delay: reduceMotion ? 0 : index * 0.06,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                {...(reduceMotion ? {} : { whileHover: { y: -4 } })}
-              >
+              <div key={card.key} className="hover-lift">
                 <Link to={card.to} className="block h-full no-underline group">
-                  <GlassCard className="flex h-full flex-col justify-between p-5 transition-all duration-200 group-hover:border-[var(--color-primary-vivid)]/35 group-hover:shadow-[0_18px_42px_-12px_rgba(91,33,182,0.2)]">
-                    <div>
+                  <GlassCard className="flex h-full flex-col justify-between p-4 sm:p-5 transition-all duration-200 group-hover:border-[var(--color-primary-vivid)]/35 group-hover:shadow-[0_18px_42px_-12px_rgba(91,33,182,0.2)]">
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-3">
                         <span
-                          className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${card.accentGradient} text-white shadow-sm`}
+                          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${card.accentGradient} text-white shadow-sm`}
                           aria-hidden="true"
                         >
                           <Icon className="h-6 w-6" />
@@ -286,10 +276,10 @@ export function DashboardPage() {
                         ) : null}
                       </div>
 
-                      <h2 className="mt-4 text-lg font-extrabold text-[var(--text-primary)] text-start">
+                      <h2 className="mt-4 break-words text-lg font-extrabold text-[var(--text-primary)] text-start">
                         {t(`cards.${card.key}.title`)}
                       </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)] text-start">
+                      <p className="mt-1 break-words text-xs leading-relaxed text-[var(--text-muted)] text-start">
                         {t(`cards.${card.key}.description`)}
                       </p>
                     </div>
@@ -318,17 +308,23 @@ export function DashboardPage() {
                     </div>
                   </GlassCard>
                 </Link>
-              </motion.div>
+              </div>
             );
           })}
         </div>
       </section>
 
       {/* Daily Routine & Hourly Time-Blocker */}
-      <DailyRoutineSection initialRoutine={summary?.routine} />
+      <DailyRoutineSection
+        initialRoutine={summary?.routine}
+        deferInitialFetch={summaryQuery.isPending}
+      />
 
       {/* Monthly Streak & Activity Chain */}
-      <MonthlyStreakChain initialStreak={summary?.streak} />
+      <MonthlyStreakChain
+        initialStreak={summary?.streak}
+        deferInitialFetch={summaryQuery.isPending}
+      />
     </div>
   );
 }

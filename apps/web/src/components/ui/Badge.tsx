@@ -7,7 +7,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   rose: 'bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent)]/15',
   success: 'bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-success)]/15',
   warning: 'bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-warning)]/15',
-  neutral: 'bg-slate-100 text-[var(--text-secondary)] border-slate-200',
+  neutral: 'bg-[var(--surface-neutral-badge)] text-[var(--text-secondary)] border-[var(--border-neutral-badge)]',
 };
 
 interface BadgeProps {

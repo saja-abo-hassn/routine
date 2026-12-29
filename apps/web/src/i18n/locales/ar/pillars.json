@@ -4,6 +4,7 @@
     "save": "حفظ التغييرات",
     "saving": "جاري الحفظ...",
     "add": "إضافة",
+    "edit": "تعديل",
     "delete": "حذف",
     "cancel": "إلغاء",
     "completed": "مكتمل",
@@ -65,6 +66,7 @@
       "remaining": "متبقي {{count}} أيام لتحقيق هدف الأسبوع",
       "goalMet": "أحسنت! تم تحقيق هدف التمارين الأسبوعي",
       "logTitle": "إضافة تمرين",
+      "editTitle": "تعديل التمرين",
       "workoutTitle": "اسم التمرين",
       "workoutTitlePlaceholder": "مثال: مشي سريع ٣٠ دقيقة",
       "type": "نوع التمرين",
@@ -98,6 +100,7 @@
     "daySummary": "{{date}}: {{tasks}} مهام، {{appointments}} مواعيد",
     "tasks": {
       "title": "مهام اليوم",
+      "edit": "تعديل المهمة",
       "newPlaceholder": "أضف مهمة عمل جديدة...",
       "dueTime": "الوقت",
       "priority": "الأولوية",
@@ -111,6 +114,7 @@
     "appointments": {
       "title": "المواعيد والتذكيرات الذكية",
       "add": "جدولة موعد",
+      "edit": "تعديل الموعد",
       "apptTitle": "عنوان الموعد",
       "date": "تاريخ الموعد",
       "startTime": "من",
@@ -144,9 +148,25 @@
       "journal": "خواطر الآيات"
     },
     "adhkar": {
+      "all": "الكل",
       "morning": "أذكار الصباح",
       "evening": "أذكار المساء",
       "sleep": "أذكار النوم",
+      "morningShort": "صباح",
+      "eveningShort": "مساء",
+      "sleepShort": "نوم",
+      "statusAll": "الكل",
+      "statusCompleted": "منجز",
+      "statusIncomplete": "غير منجز",
+      "searchPlaceholder": "ابحث في الأذكار...",
+      "clearSearch": "مسح البحث",
+      "progressTitle": "تقدّم الأذكار اليومي",
+      "progressCount": "{{completed}} من {{total}} ذكر منجز",
+      "dailyResetNote": "يُحفظ التقدّم ويتجدد تلقائياً كل يوم",
+      "sourceLabel": "التخريج",
+      "virtueLabel": "الفضل",
+      "emptyFiltered": "لا توجد أذكار مطابقة لخيارات البحث أو الفلترة.",
+      "resetFilters": "إعادة ضبط الفلاتر",
       "tap": "تسبيح (+١)",
       "complete": "إتمام",
       "reset": "إعادة",
@@ -164,6 +184,8 @@
         "understood": "فهم وتدبّر"
       },
       "logEntry": "تسجيل الورد القرآني",
+      "editEntry": "تعديل الورد القرآني",
+      "completedLabel": "تم إنجاز الورد",
       "empty": "سجّل وردك اليومي من القراءة أو الحفظ أو الفهم والتدبر."
     },
     "journal": {
@@ -197,6 +219,7 @@
       "title": "روتينات العناية المخصصة",
       "todayChecklist": "قائمة العناية لليوم",
       "builderTitle": "إنشاء روتين مخصص",
+      "editTitle": "تعديل روتين العناية",
       "routineName": "اسم الروتين",
       "routineNamePlaceholder": "مثال: روتين العناية المسائي",
       "category": "التصنيف",
@@ -229,6 +252,7 @@
     },
     "books": {
       "addBook": "إضافة كتاب",
+      "editBook": "تعديل الكتاب",
       "title": "عنوان الكتاب",
       "author": "المؤلف",
       "totalPages": "إجمالي الصفحات",
@@ -247,6 +271,7 @@
     },
     "articles": {
       "addArticle": "حفظ مقال",
+      "editArticle": "تعديل المقال",
       "title": "عنوان المقال",
       "url": "رابط المقال (اختياري)",
       "source": "المصدر",
@@ -258,6 +283,7 @@
     },
     "podcasts": {
       "addPodcast": "إضافة حلقة",
+      "editPodcast": "تعديل الحلقة",
       "showName": "اسم البودكاست",
       "episodeTitle": "عنوان الحلقة",
       "episodeUrl": "رابط الحلقة (اختياري)",

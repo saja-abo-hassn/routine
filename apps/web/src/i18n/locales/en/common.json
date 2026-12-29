@@ -10,6 +10,8 @@
     "spiritual": "Spiritual Space",
     "selfCare": "Self-Care",
     "culture": "Culture & Growth",
+    "friends": "Friends",
+    "settings": "Settings",
     "mainLabel": "Main navigation",
     "mobileLabel": "Mobile navigation"
   },
@@ -17,7 +19,18 @@
   "controls": {
     "language": "Language",
     "switchLanguage": "العربية",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "notifications": "Notifications",
+    "themes": {
+      "label": "Theme",
+      "light": "Day",
+      "sunset": "Sunset",
+      "sunsetShort": "Sunset",
+      "dark": "Night",
+      "auto": "Auto",
+      "autoHint": "06–17 Day • 17–20 Sunset • 20–06 Night",
+      "nowActive": "Now: {{mode}}"
+    }
   },
   "welcome": {
     "eyebrow": "Goal Setting & Daily Routine",
@@ -33,6 +46,19 @@
       "spiritual": "Spiritual Space",
       "selfCare": "Self-Care",
       "culture": "Culture & Growth"
+    },
+    "seoSection": {
+      "heading": "Why Routine App for Time Management & Goal Tracking?",
+      "intro": "Routine is a calm daily routine and goal tracking web app created by Eng. Saja Abu Hasan to help you organize your time, focus on what matters, and build lasting consistency.",
+      "features": {
+        "timeTitle": "Intentional Time Management",
+        "timeBody": "Plan your day with clear hourly time-blocks and sync tasks automatically from every life pillar into one unified daily routine.",
+        "goalsTitle": "5-Pillar Goal Tracking",
+        "goalsBody": "Track your health workouts and meals, work tasks and appointments, daily adhkar and Quran reflection, self-care, and reading progress.",
+        "streakTitle": "Monthly Consistency Streak",
+        "streakBody": "Visualize every completed day on your monthly streak chain and optionally share selected progress privately with friends."
+      },
+      "developerLabel": "Developed by Eng. Saja Abu Hasan"
     }
   },
   "workspace": {
@@ -43,5 +69,10 @@
   "auth": {
     "register": "Create your account",
     "login": "Sign in"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{totalPages}}"
   }
 }

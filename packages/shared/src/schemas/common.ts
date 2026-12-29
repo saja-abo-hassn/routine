@@ -31,7 +31,20 @@ export const EntityIdSchema = z
   .string()
   .trim()
   .min(1, 'Identifier is required')
-  .max(64, 'Identifier is too long');
+  .max(128, 'Identifier is too long');
+
+export const SafeHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(2048, 'URL is too long')
+  .refine((value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'Please provide a valid http:// or https:// URL');
 
 export type DateKey = z.infer<typeof DateKeySchema>;
 export type MonthKey = z.infer<typeof MonthKeySchema>;

@@ -6,6 +6,7 @@ import {
   Dumbbell,
   ExternalLink,
   HeartPulse,
+  Pencil,
   PlayCircle,
   Plus,
   Scale,
@@ -19,12 +20,15 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { GlassCard } from '../../../components/ui/GlassCard';
 import { Input } from '../../../components/ui/Input';
+import { Modal } from '../../../components/ui/Modal';
+import { PaginationBar } from '../../../components/ui/PaginationBar';
 import { PillarPageHeader } from '../../../components/ui/PillarPageHeader';
 import { ProgressRing } from '../../../components/ui/ProgressRing';
 import { getMonthKey, getTodayDateKey } from '../../../lib/date';
 import { queryKeys } from '../../../lib/queryKeys';
 import { useAuthStore } from '../../../stores/authStore';
-import { healthApi, type MealSlotDto } from '../pillarsApi';
+import { healthApi, type MealSlotDto, type WorkoutItem } from '../pillarsApi';
+import { invalidateRoutineSync } from '../syncQueries';
 
 type HealthTab = 'meals' | 'workouts' | 'metrics';
 
@@ -45,6 +49,7 @@ const WORKOUT_TYPES: readonly WorkoutType[] = [
   'hiit',
   'other',
 ];
+const PAGE_SIZE = 12;
 
 function isSafeHttpUrl(url: string | null | undefined): url is string {
   if (!url) return false;
@@ -65,26 +70,37 @@ export function HealthPage() {
   const [activeTab, setActiveTab] = useState<HealthTab>('meals');
   const [selectedDate, setSelectedDate] = useState(today);
   const [selectedMonth, setSelectedMonth] = useState(getMonthKey(today));
+  const [workoutsPage, setWorkoutsPage] = useState(1);
+  const [weightsPage, setWeightsPage] = useState(1);
 
-  // Queries
+  useEffect(() => {
+    setWorkoutsPage(1);
+    setWeightsPage(1);
+  }, [selectedMonth, selectedDate]);
+
+  // Queries (tab-gated to avoid redundant requests on initial load)
   const profileQuery = useQuery({
     queryKey: queryKeys.health.profile,
     queryFn: healthApi.getProfile,
+    enabled: activeTab === 'workouts' || activeTab === 'metrics',
   });
 
   const mealsQuery = useQuery({
     queryKey: queryKeys.health.meals(selectedDate),
     queryFn: () => healthApi.getMeals(selectedDate),
+    enabled: activeTab === 'meals',
   });
 
   const workoutsQuery = useQuery({
     queryKey: queryKeys.health.workouts(selectedMonth, selectedDate),
     queryFn: () => healthApi.listWorkouts(selectedMonth, selectedDate),
+    enabled: activeTab === 'workouts',
   });
 
   const weightsQuery = useQuery({
     queryKey: queryKeys.health.weights(selectedMonth),
     queryFn: () => healthApi.getWeights(selectedMonth),
+    enabled: activeTab === 'metrics',
   });
 
   // Meals draft inputs per slot
@@ -101,7 +117,7 @@ export function HealthPage() {
       healthApi.upsertMeals(selectedDate, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.health.meals(selectedDate) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(today) });
+      invalidateRoutineSync(queryClient);
     },
   });
 
@@ -112,6 +128,30 @@ export function HealthPage() {
   const [workoutVideoUrl, setWorkoutVideoUrl] = useState('');
   const [workoutVideoError, setWorkoutVideoError] = useState('');
   const [workoutCompleted, setWorkoutCompleted] = useState(true);
+
+  // Edit workout modal state
+  const [editingWorkout, setEditingWorkout] = useState<WorkoutItem | null>(null);
+  const [editWorkoutTitle, setEditWorkoutTitle] = useState('');
+  const [editWorkoutType, setEditWorkoutType] = useState<WorkoutType>('strength');
+  const [editWorkoutDuration, setEditWorkoutDuration] = useState(30);
+  const [editWorkoutVideoUrl, setEditWorkoutVideoUrl] = useState('');
+  const [editWorkoutVideoError, setEditWorkoutVideoError] = useState('');
+
+  const openEditWorkoutModal = (workout: WorkoutItem) => {
+    setEditingWorkout(workout);
+    setEditWorkoutTitle(workout.title);
+    setEditWorkoutType(workout.workoutType);
+    setEditWorkoutDuration(workout.durationMinutes);
+    setEditWorkoutVideoUrl(workout.videoUrl ?? '');
+    setEditWorkoutVideoError('');
+  };
+
+  const invalidateWorkouts = () => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.health.workouts(selectedMonth, selectedDate),
+    });
+    invalidateRoutineSync(queryClient);
+  };
 
   const createWorkoutMutation = useMutation({
     mutationFn: () => {
@@ -129,32 +169,35 @@ export function HealthPage() {
       setWorkoutTitle('');
       setWorkoutVideoUrl('');
       setWorkoutVideoError('');
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.health.workouts(selectedMonth, selectedDate),
+      invalidateWorkouts();
+    },
+  });
+
+  const updateWorkoutMutation = useMutation({
+    mutationFn: () => {
+      const trimmedVideo = editWorkoutVideoUrl.trim();
+      return healthApi.updateWorkout(editingWorkout!.id, {
+        title: editWorkoutTitle.trim(),
+        workoutType: editWorkoutType,
+        durationMinutes: Number(editWorkoutDuration) || 30,
+        videoUrl: trimmedVideo || null,
       });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(today) });
+    },
+    onSuccess: () => {
+      setEditingWorkout(null);
+      invalidateWorkouts();
     },
   });
 
   const toggleWorkoutMutation = useMutation({
     mutationFn: ({ id, completed }: { id: string; completed: boolean }) =>
       healthApi.updateWorkout(id, { completed }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.health.workouts(selectedMonth, selectedDate),
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(today) });
-    },
+    onSuccess: invalidateWorkouts,
   });
 
   const deleteWorkoutMutation = useMutation({
     mutationFn: (id: string) => healthApi.deleteWorkout(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.health.workouts(selectedMonth, selectedDate),
-      });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.summary(today) });
-    },
+    onSuccess: invalidateWorkouts,
   });
 
   // Metrics form state
@@ -304,7 +347,7 @@ export function HealthPage() {
               setSelectedMonth(getMonthKey(e.target.value));
             }}
             aria-label={t('health.weight.date')}
-            className="min-h-10 rounded-full border border-[var(--glass-border)] bg-white/90 px-4 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
+            className="min-h-11 w-full sm:w-auto rounded-full border border-[var(--glass-border)] bg-white/90 px-4 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
           />
         }
       />
@@ -326,7 +369,7 @@ export function HealthPage() {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tabKey)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
                 isActive
                   ? 'brand-gradient-bg text-white shadow-sm'
                   : 'border border-[var(--glass-border)] bg-white/80 text-[var(--text-secondary)] hover:bg-white'
@@ -342,7 +385,7 @@ export function HealthPage() {
       {/* Tab 1: 3 Main Meals + 2 Snacks */}
       {activeTab === 'meals' ? (
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-[var(--text-primary)]">
               {t('health.meals.title')}
             </h2>
@@ -362,8 +405,8 @@ export function HealthPage() {
                 notes: null,
               };
               return (
-                <GlassCard key={slotKey} className="p-5 text-start">
-                  <div className="flex items-center justify-between gap-2">
+                <GlassCard key={slotKey} className="p-4 sm:p-5 text-start">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-bold text-[var(--text-primary)]">
                       {t(`health.meals.slots.${slotKey}`)}
                     </h3>
@@ -372,7 +415,7 @@ export function HealthPage() {
                       type="button"
                       onClick={() => handleToggleMealSlot(slotKey, slot)}
                       aria-pressed={slot.completed}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
                         slot.completed
                           ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
                           : 'border border-[var(--glass-border)] bg-white text-[var(--text-muted)]'
@@ -383,18 +426,18 @@ export function HealthPage() {
                     </button>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     {slot.plannedItems.map((item, idx) => (
                       <span
                         key={`${item}-${idx}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary-soft)]/70 px-3 py-1 text-xs font-medium text-[var(--color-primary)]"
+                        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-[var(--color-primary-soft)]/70 ps-3.5 pe-1 text-xs font-medium text-[var(--color-primary)]"
                       >
-                        <span>{item}</span>
+                        <span className="break-words">{item}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveFoodItem(slotKey, slot, idx)}
                           aria-label={`Remove ${item}`}
-                          className="ms-1 text-[var(--color-primary)]/70 hover:text-[var(--color-danger)] bg-transparent border-0 p-0 cursor-pointer"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base text-[var(--color-primary)]/70 hover:text-[var(--color-danger)] bg-transparent border-0 p-0 cursor-pointer"
                         >
                           ×
                         </button>
@@ -416,10 +459,10 @@ export function HealthPage() {
                         setMealInputs((prev) => ({ ...prev, [slotKey]: e.target.value }))
                       }
                       placeholder={t('health.meals.addFoodPlaceholder')}
-                      className="flex-1 min-h-9 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-vivid)]/20"
+                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-vivid)]/20"
                     />
-                    <Button type="submit" size="sm" variant="secondary">
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Button type="submit" size="sm" variant="secondary" aria-label={t('common.add')}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </form>
                 </GlassCard>
@@ -432,10 +475,10 @@ export function HealthPage() {
       {/* Tab 2: Workout Tracker */}
       {activeTab === 'workouts' ? (
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          <GlassCard className="p-5 text-start lg:col-span-1">
-            <div className="flex items-center gap-4">
+          <GlassCard className="p-4 sm:p-5 text-start lg:col-span-1">
+            <div className="flex flex-wrap items-center gap-4">
               <ProgressRing value={weeklyPercent} size={92} strokeWidth={8} />
-              <div>
+              <div className="min-w-0 flex-1">
                 <h2 className="text-base font-extrabold text-[var(--text-primary)]">
                   {t('health.workouts.title')}
                 </h2>
@@ -464,7 +507,7 @@ export function HealthPage() {
                 required
               />
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-start">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
                     {t('health.workouts.type')}
@@ -472,7 +515,7 @@ export function HealthPage() {
                   <select
                     value={workoutType}
                     onChange={(e) => setWorkoutType(e.target.value as WorkoutType)}
-                    className="min-h-10 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm text-[var(--text-primary)]"
+                    className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm text-[var(--text-primary)]"
                   >
                     {WORKOUT_TYPES.map((typeKey) => (
                       <option key={typeKey} value={typeKey}>
@@ -504,12 +547,12 @@ export function HealthPage() {
                 error={workoutVideoError || undefined}
               />
 
-              <label className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] cursor-pointer">
+              <label className="inline-flex min-h-11 items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={workoutCompleted}
                   onChange={(e) => setWorkoutCompleted(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-primary)]"
+                  className="h-5 w-5 accent-[var(--color-primary)]"
                 />
                 <span>{t('health.workouts.markDone')}</span>
               </label>
@@ -520,7 +563,7 @@ export function HealthPage() {
             </form>
           </GlassCard>
 
-          <GlassCard className="p-5 text-start lg:col-span-2">
+          <GlassCard className="p-4 sm:p-5 text-start lg:col-span-2">
             <h3 className="mb-4 text-base font-extrabold text-[var(--text-primary)]">
               {selectedMonth}
             </h3>
@@ -528,13 +571,16 @@ export function HealthPage() {
             {!workoutsQuery.data || workoutsQuery.data.workouts.length === 0 ? (
               <EmptyState icon={<Dumbbell className="h-5 w-5" />} message={t('common.noEntries')} />
             ) : (
-              <div className="flex flex-col gap-2.5">
-                {workoutsQuery.data.workouts.map((workout) => (
+              <>
+                <div className="flex flex-col gap-2.5">
+                  {workoutsQuery.data.workouts
+                    .slice((workoutsPage - 1) * PAGE_SIZE, workoutsPage * PAGE_SIZE)
+                    .map((workout) => (
                   <div
                     key={workout.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-white/80 p-3.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-white/80 p-3.5"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <button
                         type="button"
                         onClick={() =>
@@ -544,7 +590,8 @@ export function HealthPage() {
                           })
                         }
                         aria-label={workout.title}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                        aria-pressed={workout.completed}
+                        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                           workout.completed
                             ? 'brand-gradient-bg border-transparent text-white'
                             : 'border-[var(--glass-border)] bg-white text-transparent'
@@ -553,8 +600,8 @@ export function HealthPage() {
                         <Check className="h-4 w-4" />
                       </button>
 
-                      <div>
-                        <p className="text-sm font-bold text-[var(--text-primary)]">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-bold text-[var(--text-primary)]">
                           {workout.title}
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] tabular-nums">
@@ -567,13 +614,13 @@ export function HealthPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1">
                       {isSafeHttpUrl(workout.videoUrl) ? (
                         <a
                           href={workout.videoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-primary-soft)]/70 px-3 py-1.5 text-xs font-semibold text-[var(--color-primary)] no-underline transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-primary-soft)]/70 px-3.5 py-2 text-xs font-semibold text-[var(--color-primary)] no-underline transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-accent)]"
                         >
                           <PlayCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{t('health.workouts.watchVideo')}</span>
@@ -583,9 +630,18 @@ export function HealthPage() {
 
                       <button
                         type="button"
+                        onClick={() => openEditWorkoutModal(workout)}
+                        aria-label={t('health.workouts.editTitle')}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)] bg-transparent border-0 cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => deleteWorkoutMutation.mutate(workout.id)}
                         aria-label={t('common.delete')}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -593,6 +649,13 @@ export function HealthPage() {
                   </div>
                 ))}
               </div>
+              <PaginationBar
+                page={workoutsPage}
+                totalItems={workoutsQuery.data.workouts.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setWorkoutsPage}
+              />
+              </>
             )}
           </GlassCard>
         </section>
@@ -601,13 +664,13 @@ export function HealthPage() {
       {/* Tab 3: Body Metrics & Monthly Weight Progress */}
       {activeTab === 'metrics' ? (
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <GlassCard className="p-5 text-start">
+          <GlassCard className="p-4 sm:p-5 text-start">
             <h2 className="text-base font-extrabold text-[var(--text-primary)]">
               {t('health.metrics.title')}
             </h2>
 
             {profileQuery.data?.metrics ? (
-              <div className="mt-4 grid grid-cols-3 gap-3 rounded-2xl bg-[var(--color-primary-soft)]/50 p-3.5">
+              <div className="mt-4 grid grid-cols-1 gap-3 rounded-2xl bg-[var(--color-primary-soft)]/50 p-3.5 sm:grid-cols-3">
                 <div>
                   <p className="text-[11px] font-medium text-[var(--text-muted)]">
                     {t('health.metrics.idealRange')}
@@ -638,7 +701,7 @@ export function HealthPage() {
             ) : null}
 
             <form onSubmit={handleSaveProfile} className="mt-4 flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input
                   label={t('health.metrics.heightCm')}
                   type="number"
@@ -658,7 +721,7 @@ export function HealthPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input
                   label={t('health.metrics.currentWeightKg')}
                   type="number"
@@ -683,7 +746,7 @@ export function HealthPage() {
                 <p className="mb-2 text-xs font-semibold text-[var(--text-primary)]">
                   {t('health.metrics.preferredTypes')}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {WORKOUT_TYPES.map((typeKey) => {
                     const selected = preferredTypes.includes(typeKey);
                     return (
@@ -691,7 +754,7 @@ export function HealthPage() {
                         key={typeKey}
                         type="button"
                         onClick={() => togglePreferredWorkout(typeKey)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-11 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                           selected
                             ? 'brand-gradient-bg text-white'
                             : 'border border-[var(--glass-border)] bg-white text-[var(--text-secondary)]'
@@ -710,8 +773,8 @@ export function HealthPage() {
             </form>
           </GlassCard>
 
-          <GlassCard className="p-5 text-start">
-            <div className="flex items-center justify-between gap-2">
+          <GlassCard className="p-4 sm:p-5 text-start">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-[var(--text-primary)]">
                 {t('health.weight.title')}
               </h2>
@@ -771,13 +834,16 @@ export function HealthPage() {
                   message={t('health.weight.empty')}
                 />
               ) : (
-                <div className="flex flex-col gap-2">
-                  {weightsQuery.data.entries.map((entry) => (
+                <>
+                  <div className="flex flex-col gap-2">
+                    {weightsQuery.data.entries
+                      .slice((weightsPage - 1) * PAGE_SIZE, weightsPage * PAGE_SIZE)
+                      .map((entry) => (
                     <div
                       key={entry.id}
                       className="flex items-center justify-between rounded-xl border border-[var(--glass-border)] bg-white/80 px-3.5 py-2.5"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-3">
                         <span className="text-sm font-extrabold text-[var(--color-primary)] tabular-nums">
                           {entry.weightKg} kg
                         </span>
@@ -785,25 +851,108 @@ export function HealthPage() {
                           {entry.dateKey}
                         </span>
                         {entry.note ? (
-                          <span className="text-xs text-[var(--text-secondary)]">{entry.note}</span>
+                          <span className="break-words text-xs text-[var(--text-secondary)]">
+                            {entry.note}
+                          </span>
                         ) : null}
                       </div>
                       <button
                         type="button"
                         onClick={() => deleteWeightMutation.mutate(entry.id)}
                         aria-label={t('common.delete')}
-                        className="text-[var(--text-muted)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--color-danger-soft)] hover:text-[var(--color-danger)] bg-transparent border-0 cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
                 </div>
+                <PaginationBar
+                  page={weightsPage}
+                  totalItems={weightsQuery.data.entries.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setWeightsPage}
+                />
+                </>
               )}
             </div>
           </GlassCard>
         </section>
       ) : null}
+
+      {/* Edit Workout Modal */}
+      <Modal
+        open={Boolean(editingWorkout)}
+        onClose={() => setEditingWorkout(null)}
+        title={t('health.workouts.editTitle')}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editWorkoutTitle.trim()) return;
+            const trimmedVideo = editWorkoutVideoUrl.trim();
+            if (trimmedVideo && !isSafeHttpUrl(trimmedVideo)) {
+              setEditWorkoutVideoError(t('health.workouts.invalidVideoUrl'));
+              return;
+            }
+            setEditWorkoutVideoError('');
+            updateWorkoutMutation.mutate();
+          }}
+          className="flex flex-col gap-4"
+        >
+          <Input
+            label={t('health.workouts.workoutTitle')}
+            value={editWorkoutTitle}
+            onChange={(e) => setEditWorkoutTitle(e.target.value)}
+            required
+          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-start">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                {t('health.workouts.type')}
+              </span>
+              <select
+                value={editWorkoutType}
+                onChange={(e) => setEditWorkoutType(e.target.value as WorkoutType)}
+                className="min-h-11 rounded-xl border border-[var(--glass-border)] bg-white px-3 text-sm text-[var(--text-primary)]"
+              >
+                {WORKOUT_TYPES.map((typeKey) => (
+                  <option key={typeKey} value={typeKey}>
+                    {t(`health.workouts.types.${typeKey}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Input
+              label={t('health.workouts.duration')}
+              type="number"
+              min={5}
+              max={360}
+              value={editWorkoutDuration}
+              onChange={(e) => setEditWorkoutDuration(Number(e.target.value))}
+            />
+          </div>
+          <Input
+            label={t('health.workouts.videoUrl')}
+            type="url"
+            placeholder={t('health.workouts.videoUrlPlaceholder')}
+            value={editWorkoutVideoUrl}
+            onChange={(e) => {
+              setEditWorkoutVideoUrl(e.target.value);
+              if (editWorkoutVideoError) setEditWorkoutVideoError('');
+            }}
+            error={editWorkoutVideoError || undefined}
+          />
+          <div className="flex flex-wrap-reverse justify-end gap-2">
+            <Button variant="ghost" onClick={() => setEditingWorkout(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" isLoading={updateWorkoutMutation.isPending}>
+              {t('common.save')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

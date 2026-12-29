@@ -293,12 +293,16 @@ describe('Auth & User API', () => {
       dailyWaterTargetMl: 3000,
     });
 
-    const signout = await request(app).post('/api/v1/auth/signout').set('Cookie', cookie);
+    const signout = await request(app)
+      .post('/api/v1/auth/signout')
+      .set('Cookie', cookie)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(signout.status).toBe(200);
 
     const refreshAfterSignout = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', cookie);
+      .set('Cookie', cookie)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(refreshAfterSignout.status).toBe(401);
   });
 
@@ -335,17 +339,26 @@ describe('Auth & User API', () => {
     });
     const cookie1 = extractRefreshCookie(signup.headers);
 
-    const refresh1 = await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie1);
+    const refresh1 = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie1)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(refresh1.status).toBe(200);
     const cookie2 = extractRefreshCookie(refresh1.headers);
     expect(cookie2).not.toBe(cookie1);
 
     // Replay the already-rotated cookie1 -> must detect reuse and revoke cookie2 as well!
-    const replay = await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie1);
+    const replay = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie1)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(replay.status).toBe(401);
     expect(replay.body.error.code).toBe('TOKEN_REUSE_DETECTED');
 
-    const compromised = await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie2);
+    const compromised = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie2)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(compromised.status).toBe(401);
   });
 
@@ -402,7 +415,8 @@ describe('Auth & User API', () => {
     // Prior refresh tokens are revoked after password reset.
     const staleRefresh = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Cookie', oldRefreshCookie);
+      .set('Cookie', oldRefreshCookie)
+      .set('X-Requested-With', 'RoutineWeb');
     expect(staleRefresh.status).toBe(401);
 
     // Old password fails, new password succeeds.
@@ -433,5 +447,52 @@ describe('Auth & User API', () => {
 
     expect(limited.status).toBe(429);
     expect(limited.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
+  });
+
+  it('blocks CSRF attempts on cookie-authenticated refresh and signout endpoints and enforces per-account login limit across IPs', async () => {
+    const { app } = setupTestContext({ enableRateLimit: true, loginMax: 5 });
+
+    const signup = await request(app).post('/api/v1/auth/signup').send({
+      fullName: 'CSRF User',
+      email: 'csrf@routine.dev',
+      password: 'Password1',
+    });
+    const cookie = extractRefreshCookie(signup.headers);
+
+    // Missing X-Requested-With header -> 403 CSRF_BLOCKED
+    const noHeaderRefresh = await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
+    expect(noHeaderRefresh.status).toBe(403);
+    expect(noHeaderRefresh.body.error.code).toBe('CSRF_BLOCKED');
+
+    // Cross-origin Origin header even with X-Requested-With -> 403 CSRF_BLOCKED
+    const evilOriginSignout = await request(app)
+      .post('/api/v1/auth/signout')
+      .set('Cookie', cookie)
+      .set('Origin', 'https://attacker.example')
+      .set('X-Requested-With', 'RoutineWeb');
+    expect(evilOriginSignout.status).toBe(403);
+    expect(evilOriginSignout.body.error.code).toBe('CSRF_BLOCKED');
+
+    // Trusted Origin + X-Requested-With -> 200 OK
+    const validRefresh = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookie)
+      .set('Origin', 'http://localhost:5173')
+      .set('X-Requested-With', 'RoutineWeb');
+    expect(validRefresh.status).toBe(200);
+
+    // Per-account login brute-force across rotated X-Forwarded-For IPs hits 429
+    for (let i = 0; i < 5; i++) {
+      await request(app)
+        .post('/api/v1/auth/signin')
+        .set('X-Forwarded-For', `203.0.113.${10 + i}`)
+        .send({ email: 'csrf@routine.dev', password: 'WrongPassword1' });
+    }
+    const acctBlocked = await request(app)
+      .post('/api/v1/auth/signin')
+      .set('X-Forwarded-For', '203.0.113.99')
+      .send({ email: 'csrf@routine.dev', password: 'WrongPassword1' });
+    expect(acctBlocked.status).toBe(429);
+    expect(acctBlocked.body.error.code).toBe('RATE_LIMIT_EXCEEDED');
   });
 });

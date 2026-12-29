@@ -70,6 +70,7 @@ export interface QuranProgressDocument extends Document {
   };
   pagesCount: number | null;
   notes: string | null;
+  completed: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -90,6 +91,7 @@ const QuranProgressSchema = new Schema<QuranProgressDocument>(
     },
     pagesCount: { type: Number, default: null, min: 0.25, max: 604 },
     notes: { type: String, default: null, maxlength: 500 },
+    completed: { type: Boolean, default: false },
   },
   { timestamps: true, versionKey: false },
 );

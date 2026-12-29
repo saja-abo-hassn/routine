@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreateAppointmentSchema,
+  CreateArticleSchema,
   CreateBookSchema,
   CreateCareRoutineSchema,
+  CreatePodcastSchema,
   CreateQuranProgressSchema,
   CreateWorkoutLogSchema,
   DateKeySchema,
+  UpdateArticleSchema,
+  UpdatePodcastSchema,
   UpdateWorkoutLogSchema,
   UpsertHealthProfileSchema,
   WorkoutLogResponseSchema,
@@ -128,5 +132,37 @@ describe('Pillar schemas', () => {
         videoUrl: 'https://youtu.be/abc',
       }).videoUrl,
     ).toBe('https://youtu.be/abc');
+  });
+
+  it('rejects javascript: and data: XSS URLs in Culture articles and podcasts', () => {
+    expect(
+      CreateArticleSchema.safeParse({
+        title: 'Safe Article',
+        url: 'https://developer.mozilla.org/en-US/',
+      }).success,
+    ).toBe(true);
+    expect(
+      CreateArticleSchema.safeParse({
+        title: 'XSS Article',
+        url: 'javascript:alert(document.domain)',
+      }).success,
+    ).toBe(false);
+    expect(
+      UpdateArticleSchema.safeParse({
+        url: 'data:text/html,<script>alert(1)</script>',
+      }).success,
+    ).toBe(false);
+    expect(
+      CreatePodcastSchema.safeParse({
+        showName: 'Tech Show',
+        episodeTitle: 'Ep 1',
+        episodeUrl: 'javascript:alert(1)',
+      }).success,
+    ).toBe(false);
+    expect(
+      UpdatePodcastSchema.safeParse({
+        episodeUrl: 'vbscript:msgbox(1)',
+      }).success,
+    ).toBe(false);
   });
 });

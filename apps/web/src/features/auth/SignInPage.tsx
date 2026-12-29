@@ -80,7 +80,7 @@ export function SignInPage() {
           <div className="text-end">
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
             >
               {t('signin.forgotLink')}
             </Link>
@@ -100,7 +100,7 @@ export function SignInPage() {
           {t('signin.noAccount')}{' '}
           <Link
             to="/signup"
-            className="font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-[var(--color-primary)] hover:text-[var(--color-accent)]"
           >
             {t('signin.signUpLink')}
           </Link>

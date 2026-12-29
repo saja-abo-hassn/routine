@@ -46,4 +46,16 @@ export const queryKeys = {
     months: ['streaks', 'months'] as const,
     month: (monthKey: string) => ['streaks', monthKey] as const,
   },
+  social: {
+    friends: ['social', 'friends'] as const,
+    search: (q: string) => ['social', 'search', q] as const,
+    shareTargets: ['social', 'shareTargets'] as const,
+    sharePolicy: (friendId: string) => ['social', 'sharePolicy', friendId] as const,
+    sharedDays: (friendId: string, monthKey: string) =>
+      ['social', 'sharedDays', friendId, monthKey] as const,
+    sharedView: (friendId: string, dateKey: string) =>
+      ['social', 'sharedView', friendId, dateKey] as const,
+    receivedEncouragements: ['social', 'receivedEncouragements'] as const,
+    notifications: ['social', 'notifications'] as const,
+  },
 };
