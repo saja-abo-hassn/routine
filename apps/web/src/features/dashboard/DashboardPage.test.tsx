@@ -155,6 +155,20 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Product Sync')).toBeInTheDocument();
     expect(screen.getByText('3/5')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('Completed 5 of 8 meals & workouts')).toBeInTheDocument();
+    expect(screen.getAllByText('View Details')).toHaveLength(5);
+    expect(screen.getByRole('progressbar', { name: 'Health & Fitness' })).toHaveAttribute(
+      'aria-valuenow',
+      '63',
+    );
+    expect(screen.getByRole('progressbar', { name: 'Work & Focus' })).toHaveAttribute(
+      'aria-valuenow',
+      '80',
+    );
+    expect(screen.getByRole('progressbar', { name: 'Self-Care' })).toHaveAttribute(
+      'aria-valuenow',
+      '68',
+    );
     expect(screen.getByText('Daily Routine & Hourly Planner')).toBeInTheDocument();
     expect(screen.getByText('Monthly Streak & Activity Chain')).toBeInTheDocument();
 
@@ -175,6 +189,8 @@ describe('DashboardPage', () => {
       screen.getByText('يلا نبدأ عمل أهداف وروتين يومي خاص بك'),
     ).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'الصحة واللياقة' })).toBeInTheDocument();
+    expect(await screen.findByText('أنهيت 5 من أصل 8 وجبات وتمارين')).toBeInTheDocument();
+    expect(screen.getAllByText('عرض التفاصيل')).toHaveLength(5);
     expect(screen.getByRole('heading', { name: 'الجانب الديني والروحي' })).toBeInTheDocument();
     expect(screen.getByText('الروتين اليومي والمخطط الساعي')).toBeInTheDocument();
     expect(screen.getByText('السلسلة الشهرية وسجل الالتزام')).toBeInTheDocument();

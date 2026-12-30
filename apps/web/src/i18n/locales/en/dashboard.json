@@ -11,10 +11,12 @@
   },
   "cards": {
     "openWorkspace": "Open Space",
+    "viewDetails": "View Details",
     "monthlyCredits": "{{count}} routine credits this month",
     "health": {
       "title": "Health & Fitness",
       "description": "Meals (3 + 2), workouts, body metrics & monthly weight progress",
+      "mobileSummary": "Completed {{done}} of {{total}} meals & workouts",
       "mealsLabel": "Today's Meals",
       "workoutsLabel": "Weekly Workouts",
       "weightLabel": "Monthly Delta"
@@ -22,6 +24,8 @@
     "work": {
       "title": "Work & Focus",
       "description": "Interactive calendar, daily tasks, appointments & smart reminders",
+      "mobileSummary": "Completed {{done}} of {{total}} tasks · {{appointments}} appts",
+      "mobileSummaryEmpty": "{{appointments}} appointments today · {{reminders}} reminders",
       "tasksLabel": "Today's Tasks",
       "appointmentsLabel": "Appointments",
       "remindersLabel": "Due Reminders"
@@ -29,6 +33,7 @@
     "spiritual": {
       "title": "Spiritual Space",
       "description": "Morning, evening & sleep Adhkar, Quran tracker & Ayah journal",
+      "mobileSummary": "Completed {{done}} of {{total}} Adhkar sets · {{quran}} Quran",
       "adhkarLabel": "Adhkar Sets",
       "quranLabel": "Quran Today",
       "reflectionsLabel": "Reflections"
@@ -36,12 +41,15 @@
     "selfCare": {
       "title": "Self-Care",
       "description": "Custom skincare, haircare & bodycare routines plus hydration",
+      "mobileSummary": "Completed {{done}} of {{total}} steps · {{water}}% water",
+      "mobileSummaryWater": "Reached {{water}}% of today's water target",
       "routinesLabel": "Daily Steps",
       "waterLabel": "Water Intake"
     },
     "culture": {
       "title": "Culture & Growth",
       "description": "Currently reading books, takeaways, articles wishlist & podcasts",
+      "mobileSummary": "{{reading}} reading now · {{podcasts}} podcasts done",
       "readingLabel": "Reading Now",
       "wishlistLabel": "Want to Read",
       "podcastsLabel": "Podcasts Done"

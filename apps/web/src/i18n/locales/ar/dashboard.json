@@ -11,10 +11,12 @@
   },
   "cards": {
     "openWorkspace": "افتح المساحة",
+    "viewDetails": "عرض التفاصيل",
     "monthlyCredits": "{{count}} إنجاز من الروتين هذا الشهر",
     "health": {
       "title": "الصحة واللياقة",
       "description": "تخطيط الوجبات (٣ + ٢)، التمارين، قياسات الجسم وتغيّر الوزن الشهري",
+      "mobileSummary": "أنهيت {{done}} من أصل {{total}} وجبات وتمارين",
       "mealsLabel": "وجبات اليوم",
       "workoutsLabel": "تمارين الأسبوع",
       "weightLabel": "التغيّر الشهري"
@@ -22,6 +24,8 @@
     "work": {
       "title": "العمل والتركيز",
       "description": "التقويم التفاعلي، مهام اليوم، المواعيد والتذكيرات الذكية",
+      "mobileSummary": "أنهيت {{done}} من أصل {{total}} مهام · {{appointments}} مواعيد",
+      "mobileSummaryEmpty": "{{appointments}} مواعيد اليوم · {{reminders}} تذكيرات",
       "tasksLabel": "مهام اليوم",
       "appointmentsLabel": "المواعيد",
       "remindersLabel": "تذكيرات مستحقة"
@@ -29,6 +33,7 @@
     "spiritual": {
       "title": "الجانب الديني والروحي",
       "description": "أذكار الصباح والمساء والنوم، متابعة القرآن، ودفتر تدبّر الآيات",
+      "mobileSummary": "أتممت {{done}} من أصل {{total}} أوراد الأذكار · {{quran}} قرآن",
       "adhkarLabel": "أذكار اليوم",
       "quranLabel": "القرآن اليوم",
       "reflectionsLabel": "خواطر الآيات"
@@ -36,12 +41,15 @@
     "selfCare": {
       "title": "العناية بالنفس",
       "description": "روتين البشرة والشعر والجسم المخصص، ومتابعة شرب الماء",
+      "mobileSummary": "أنهيت {{done}} من أصل {{total}} خطوات · {{water}}% شرب ماء",
+      "mobileSummaryWater": "وصلت إلى {{water}}% من هدف شرب الماء اليوم",
       "routinesLabel": "خطوات اليوم",
       "waterLabel": "شرب الماء"
     },
     "culture": {
       "title": "الثقافة والمعرفة",
       "description": "الكتب الحالية، الفوائد المستخلصة، قائمة القراءة والبودكاست",
+      "mobileSummary": "{{reading}} كتب قيد القراءة · {{podcasts}} بودكاست مكتمل",
       "readingLabel": "قيد القراءة",
       "wishlistLabel": "أرغب بقراءته",
       "podcastsLabel": "بودكاست مكتمل"

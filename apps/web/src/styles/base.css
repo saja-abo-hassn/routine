@@ -361,6 +361,32 @@ html[data-theme='dark'] .ambient-mesh {
     font-size: 0.75rem;
     white-space: nowrap;
   }
+  .mobile-pillar-card {
+    background-image:
+      radial-gradient(
+        circle at 14% 52%,
+        color-mix(in srgb, var(--color-primary-soft) 72%, transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        circle at 86% 18%,
+        color-mix(in srgb, var(--color-accent-soft) 45%, transparent) 0%,
+        transparent 52%
+      );
+  }
+  html[dir='ltr'] .mobile-pillar-card {
+    background-image:
+      radial-gradient(
+        circle at 86% 52%,
+        color-mix(in srgb, var(--color-primary-soft) 72%, transparent) 0%,
+        transparent 58%
+      ),
+      radial-gradient(
+        circle at 14% 18%,
+        color-mix(in srgb, var(--color-accent-soft) 45%, transparent) 0%,
+        transparent 52%
+      );
+  }
 }
 
 /* Safety net for any lingering translucent white Tailwind surface classes in Sunset & Night */
