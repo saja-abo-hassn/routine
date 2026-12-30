@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { DateKeySchema, EntityIdSchema, MonthKeySchema, PillarKeySchema } from './common.js';
+import {
+  DateKeySchema,
+  EntityIdSchema,
+  MonthKeySchema,
+  PillarKeySchema,
+  type PillarKey,
+} from './common.js';
 
 export const PublicUserProfileSchema = z.object({
   id: z.string(),
@@ -41,16 +47,80 @@ export const GoalTargetKeySchema = z
     'Invalid goal target key',
   );
 
-export const UpsertSharePolicySchema = z.object({
-  enabled: z.boolean(),
-  shareRoutine: z.boolean().default(false),
-  goalsScope: GoalsShareScopeSchema.default('none'),
-  allowedPillars: z.array(PillarKeySchema).max(5).default([]),
-  allowedGoalIds: z.array(GoalTargetKeySchema).max(100).default([]),
-  dayMode: DayShareModeSchema.default('none'),
-  allowedWeekdays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
-  allowedDates: z.array(DateKeySchema).max(60).default([]),
-});
+export interface SharePolicyCompletenessInput {
+  enabled: boolean;
+  shareRoutine: boolean;
+  goalsScope: GoalsShareScope;
+  allowedPillars: readonly PillarKey[];
+  allowedGoalIds: readonly string[];
+  dayMode: DayShareMode;
+  allowedWeekdays: readonly number[];
+  allowedDates: readonly string[];
+}
+
+export function hasEffectiveShareContent(
+  policy: Pick<
+    SharePolicyCompletenessInput,
+    'shareRoutine' | 'goalsScope' | 'allowedPillars' | 'allowedGoalIds'
+  >,
+): boolean {
+  if (policy.shareRoutine) return true;
+  if (policy.goalsScope === 'all') return true;
+  if (policy.goalsScope === 'selected') {
+    return policy.allowedPillars.length > 0 || policy.allowedGoalIds.length > 0;
+  }
+  return false;
+}
+
+export function hasEffectiveShareDays(
+  policy: Pick<SharePolicyCompletenessInput, 'dayMode' | 'allowedWeekdays' | 'allowedDates'>,
+): boolean {
+  if (policy.dayMode === 'weekdays') return policy.allowedWeekdays.length > 0;
+  if (policy.dayMode === 'dates') return policy.allowedDates.length > 0;
+  if (policy.dayMode === 'both') {
+    return policy.allowedWeekdays.length > 0 || policy.allowedDates.length > 0;
+  }
+  return false;
+}
+
+export function isSharePolicyComplete(
+  policy: SharePolicyCompletenessInput | null | undefined,
+): boolean {
+  if (!policy || !policy.enabled) return false;
+  return hasEffectiveShareContent(policy) && hasEffectiveShareDays(policy);
+}
+
+export const UpsertSharePolicySchema = z
+  .object({
+    enabled: z.boolean(),
+    shareRoutine: z.boolean().default(false),
+    goalsScope: GoalsShareScopeSchema.default('none'),
+    allowedPillars: z.array(PillarKeySchema).max(5).default([]),
+    allowedGoalIds: z.array(GoalTargetKeySchema).max(100).default([]),
+    dayMode: DayShareModeSchema.default('none'),
+    allowedWeekdays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    allowedDates: z.array(DateKeySchema).max(60).default([]),
+  })
+  .superRefine((data, ctx) => {
+    // Disabling sharing is always allowed regardless of selected content/days.
+    if (!data.enabled) return;
+
+    if (!hasEffectiveShareContent(data)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['goalsScope'],
+        message: 'Select daily routine or at least one goal or pillar when sharing is enabled.',
+      });
+    }
+
+    if (!hasEffectiveShareDays(data)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dayMode'],
+        message: 'Select at least one weekday or specific date when sharing is enabled.',
+      });
+    }
+  });
 
 export const EncouragementReactionSchema = z.enum(['heart', 'clap', 'muscle']);
 

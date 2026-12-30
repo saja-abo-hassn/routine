@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DayShareMode, GoalsShareScope, PillarKey } from '@routine/shared';
-import { Lock, Plus, ShieldOff, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  hasEffectiveShareContent,
+  hasEffectiveShareDays,
+  isSharePolicyComplete,
+  type DayShareMode,
+  type GoalsShareScope,
+  type PillarKey,
+  type UpsertSharePolicyInput,
+} from '@routine/shared';
+import { AlertCircle, Lock, Plus, ShieldOff, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -30,6 +38,51 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
   const [allowedWeekdays, setAllowedWeekdays] = useState<number[]>([]);
   const [allowedDates, setAllowedDates] = useState<string[]>([]);
   const [newDate, setNewDate] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const mergedDates = useMemo(() => {
+    const trimmed = newDate.trim();
+    if ((dayMode === 'dates' || dayMode === 'both') && /^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return allowedDates.includes(trimmed) ? allowedDates : [...allowedDates, trimmed].sort();
+    }
+    return allowedDates;
+  }, [allowedDates, dayMode, newDate]);
+
+  const hasPendingNewDate = useMemo(() => {
+    const trimmed = newDate.trim();
+    return (
+      (dayMode === 'dates' || dayMode === 'both') &&
+      /^\d{4}-\d{2}-\d{2}$/.test(trimmed) &&
+      !allowedDates.includes(trimmed)
+    );
+  }, [allowedDates, dayMode, newDate]);
+
+  const isSavedPolicyIncomplete = Boolean(
+    friend?.mySharePolicy.enabled && !isSharePolicyComplete(friend.mySharePolicy),
+  );
+
+  useEffect(() => {
+    setValidationError(null);
+  }, [
+    enabled,
+    shareRoutine,
+    goalsScope,
+    allowedPillars,
+    allowedGoalIds,
+    dayMode,
+    allowedWeekdays,
+    allowedDates,
+    newDate,
+  ]);
+
+  const saveMutation = useMutation({
+    mutationFn: (payload: UpsertSharePolicyInput) =>
+      socialApi.upsertSharePolicy(friend!.user.id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['social'] });
+      onClose();
+    },
+  });
 
   useEffect(() => {
     if (!friend) return;
@@ -43,6 +96,8 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
     setAllowedWeekdays(p.allowedWeekdays);
     setAllowedDates(p.allowedDates);
     setNewDate('');
+    setValidationError(null);
+    saveMutation.reset();
   }, [friend]);
 
   const targetsQuery = useQuery({
@@ -51,23 +106,70 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
     enabled: Boolean(friend),
   });
 
-  const saveMutation = useMutation({
-    mutationFn: (overrideEnabled?: boolean) =>
-      socialApi.upsertSharePolicy(friend!.user.id, {
-        enabled: overrideEnabled ?? enabled,
-        shareRoutine: overrideEnabled === false ? false : shareRoutine,
-        goalsScope: overrideEnabled === false ? 'none' : goalsScope,
-        allowedPillars: overrideEnabled === false ? [] : allowedPillars,
-        allowedGoalIds: overrideEnabled === false ? [] : allowedGoalIds,
-        dayMode: overrideEnabled === false ? 'none' : dayMode,
-        allowedWeekdays: overrideEnabled === false ? [] : allowedWeekdays,
-        allowedDates: overrideEnabled === false ? [] : allowedDates,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.social.friends });
-      onClose();
-    },
-  });
+  const handleStopNow = () => {
+    setValidationError(null);
+    saveMutation.mutate({
+      enabled: false,
+      shareRoutine: false,
+      goalsScope: 'none',
+      allowedPillars: [],
+      allowedGoalIds: [],
+      dayMode: 'none',
+      allowedWeekdays: [],
+      allowedDates: [],
+    });
+  };
+
+  const handleSave = () => {
+    if (!enabled) {
+      setValidationError(null);
+      saveMutation.mutate({
+        enabled: false,
+        shareRoutine,
+        goalsScope,
+        allowedPillars,
+        allowedGoalIds,
+        dayMode,
+        allowedWeekdays,
+        allowedDates: mergedDates,
+      });
+      return;
+    }
+
+    const draft: UpsertSharePolicyInput = {
+      enabled: true,
+      shareRoutine,
+      goalsScope,
+      allowedPillars,
+      allowedGoalIds,
+      dayMode,
+      allowedWeekdays,
+      allowedDates: mergedDates,
+    };
+
+    const hasContent = hasEffectiveShareContent(draft);
+    const hasDays = hasEffectiveShareDays(draft);
+
+    if (!hasContent && !hasDays) {
+      setValidationError(t('share.validationMissingBoth'));
+      return;
+    }
+    if (!hasContent) {
+      setValidationError(t('share.validationMissingContent'));
+      return;
+    }
+    if (!hasDays) {
+      setValidationError(t('share.validationMissingDays'));
+      return;
+    }
+
+    setValidationError(null);
+    if (hasPendingNewDate) {
+      setAllowedDates(mergedDates);
+      setNewDate('');
+    }
+    saveMutation.mutate(draft);
+  };
 
   const togglePillar = (pillar: PillarKey) => {
     setAllowedPillars((prev) =>
@@ -108,6 +210,16 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
           <span>{t('share.subtitle')}</span>
         </p>
+
+        {isSavedPolicyIncomplete ? (
+          <p
+            role="status"
+            className="m-0 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold leading-relaxed text-[var(--text-primary)]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <span>{t('share.incompleteNotice')}</span>
+          </p>
+        ) : null}
 
         {/* Master Toggle */}
         <label className="flex min-h-11 items-start gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--surface-card)] p-3.5 cursor-pointer">
@@ -303,6 +415,7 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="date"
+                      aria-label={t('share.dayDates')}
                       value={newDate}
                       onChange={(e) => setNewDate(e.target.value)}
                       className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--glass-border)] bg-[var(--surface-input)] px-3 text-sm text-[var(--text-primary)] tabular-nums"
@@ -312,9 +425,15 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
                       <span>{t('share.addDate')}</span>
                     </Button>
                   </div>
-                  {allowedDates.length === 0 ? (
+                  {hasPendingNewDate ? (
+                    <p className="m-0 text-xs font-semibold text-[var(--color-primary)] tabular-nums">
+                      {t('share.pendingDateHint', { date: newDate.trim() })}
+                    </p>
+                  ) : null}
+                  {allowedDates.length === 0 && !hasPendingNewDate ? (
                     <p className="m-0 text-xs text-[var(--text-muted)]">{t('share.noDates')}</p>
-                  ) : (
+                  ) : null}
+                  {allowedDates.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {allowedDates.map((d) => (
                         <button
@@ -328,11 +447,21 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
                         </button>
                       ))}
                     </div>
-                  )}
+                  ) : null}
                 </div>
               ) : null}
             </div>
           </>
+        ) : null}
+
+        {validationError || saveMutation.isError ? (
+          <p
+            role="alert"
+            className="m-0 flex items-start gap-2 rounded-xl border border-[var(--color-danger)]/35 bg-[var(--color-danger)]/10 p-3 text-xs font-bold leading-relaxed text-[var(--color-danger)]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{validationError ?? t('share.saveError')}</span>
+          </p>
         ) : null}
 
         <div className="flex flex-wrap-reverse items-center justify-between gap-2 border-t border-[var(--glass-border)] pt-3">
@@ -342,7 +471,7 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
               size="sm"
               variant="ghost"
               isLoading={saveMutation.isPending}
-              onClick={() => saveMutation.mutate(false)}
+              onClick={handleStopNow}
               className="text-[var(--color-danger)]"
             >
               <ShieldOff className="h-4 w-4" aria-hidden="true" />
@@ -359,7 +488,7 @@ export function SharePolicyModal({ friend, onClose }: SharePolicyModalProps) {
             <Button
               type="button"
               isLoading={saveMutation.isPending}
-              onClick={() => saveMutation.mutate(undefined)}
+              onClick={handleSave}
             >
               {t('share.save')}
             </Button>

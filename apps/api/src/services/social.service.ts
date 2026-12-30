@@ -1,14 +1,17 @@
-import type {
-  CreateEncouragementInput,
-  DayShareMode,
-  EncouragementReaction,
-  GoalsShareScope,
-  LinkedAction,
-  NotificationType,
-  PillarKey,
-  PublicUserProfile,
-  SendFriendRequestInput,
-  UpsertSharePolicyInput,
+import {
+  hasEffectiveShareContent,
+  hasEffectiveShareDays,
+  isSharePolicyComplete,
+  type CreateEncouragementInput,
+  type DayShareMode,
+  type EncouragementReaction,
+  type GoalsShareScope,
+  type LinkedAction,
+  type NotificationType,
+  type PillarKey,
+  type PublicUserProfile,
+  type SendFriendRequestInput,
+  type UpsertSharePolicyInput,
 } from '@routine/shared';
 import type { UserRecord, UserRepository } from '../repositories/auth.repository.js';
 import type { CultureRepository } from '../repositories/culture.repository.js';
@@ -123,21 +126,7 @@ function toSharePolicyDto(policy: SharePolicyRecord | null): SharePolicyDto {
 }
 
 export function hasActiveContentShare(policy: SharePolicyRecord | null | undefined): boolean {
-  if (!policy || !policy.enabled) return false;
-  if (policy.dayMode === 'none') return false;
-  const hasDays =
-    policy.dayMode === 'weekdays'
-      ? policy.allowedWeekdays.length > 0
-      : policy.dayMode === 'dates'
-        ? policy.allowedDates.length > 0
-        : policy.allowedWeekdays.length > 0 || policy.allowedDates.length > 0;
-  if (!hasDays) return false;
-  if (policy.shareRoutine) return true;
-  if (policy.goalsScope === 'all') return true;
-  if (policy.goalsScope === 'selected') {
-    return policy.allowedPillars.length > 0 || policy.allowedGoalIds.length > 0;
-  }
-  return false;
+  return isSharePolicyComplete(policy);
 }
 
 export function isDateAllowedByPolicy(policy: SharePolicyRecord, dateKey: string): boolean {
@@ -694,6 +683,22 @@ export class SocialService {
       allowedWeekdays: [...new Set(input.allowedWeekdays)].sort((a, b) => a - b),
       allowedDates: [...new Set(input.allowedDates)].sort(),
     };
+    if (sanitized.enabled) {
+      if (!hasEffectiveShareContent(sanitized)) {
+        throw ApiError.badRequest(
+          'Select daily routine or at least one goal or pillar when sharing is enabled.',
+          undefined,
+          'MISSING_SHARE_CONTENT',
+        );
+      }
+      if (!hasEffectiveShareDays(sanitized)) {
+        throw ApiError.badRequest(
+          'Select at least one weekday or specific date when sharing is enabled.',
+          undefined,
+          'MISSING_SHARE_DAYS',
+        );
+      }
+    }
     const saved = await this.socialRepo.upsertSharePolicy(ownerId, friendId, sanitized);
     return toSharePolicyDto(saved);
   }

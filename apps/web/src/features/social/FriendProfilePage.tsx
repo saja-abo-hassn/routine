@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EncouragementReaction } from '@routine/shared';
 import {
   ArrowLeft,
+  CalendarOff,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -41,6 +42,17 @@ function shiftMonth(monthKey: string, delta: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+function getErrorStatusAndCode(error: unknown): { status: number | undefined; code: string | undefined } {
+  if (!error || typeof error !== 'object') return { status: undefined, code: undefined };
+  const response = (
+    error as { response?: { status?: number; data?: { error?: { code?: string } } } }
+  ).response;
+  return {
+    status: response?.status,
+    code: response?.data?.error?.code,
+  };
+}
+
 export function FriendProfilePage() {
   const { friendId = '' } = useParams<{ friendId: string }>();
   const { t } = useTranslation('social');
@@ -58,8 +70,14 @@ export function FriendProfilePage() {
     queryKey: queryKeys.social.sharedDays(friendId, selectedMonth),
     queryFn: () => socialApi.getSharedDays(friendId, selectedMonth),
     enabled: Boolean(friendId),
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
+
+  useEffect(() => {
+    setSelectedDate(null);
+  }, [friendId]);
 
   useEffect(() => {
     const allowed = daysQuery.data?.allowedDates ?? [];
@@ -76,6 +94,8 @@ export function FriendProfilePage() {
     queryKey: queryKeys.social.sharedView(friendId, selectedDate ?? ''),
     queryFn: () => socialApi.getSharedDayView(friendId, selectedDate!),
     enabled: Boolean(friendId && selectedDate),
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: false,
   });
 
@@ -144,14 +164,43 @@ export function FriendProfilePage() {
         ) : null}
       </div>
 
-      {daysQuery.isError ? (
-        <GlassCard className="p-6 text-center">
-          <EmptyState
-            icon={<Lock className="h-5 w-5" />}
-            message={`${t('friendProfile.privateTitle')} — ${t('friendProfile.privateDescription')}`}
-          />
+      {daysQuery.isLoading ? (
+        <GlassCard className="p-6">
+          <div className="h-24 animate-pulse rounded-2xl bg-[var(--surface-subtle)]" />
         </GlassCard>
       ) : null}
+
+      {daysQuery.isError ? (() => {
+        const { status, code } = getErrorStatusAndCode(daysQuery.error);
+        const isForbidden = status === 403 || !status;
+        if (!isForbidden) {
+          return (
+            <GlassCard className="p-6 text-center">
+              <EmptyState
+                icon={<Lock className="h-5 w-5" />}
+                message={t('friendProfile.loadError')}
+                action={
+                  <Button size="sm" variant="secondary" onClick={() => void daysQuery.refetch()}>
+                    {t('friendProfile.retry')}
+                  </Button>
+                }
+              />
+            </GlassCard>
+          );
+        }
+        const description =
+          code === 'NOT_FRIENDS'
+            ? t('friendProfile.notFriendsDescription')
+            : t('friendProfile.privateDescription');
+        return (
+          <GlassCard className="p-6 text-center">
+            <EmptyState
+              icon={<Lock className="h-5 w-5" />}
+              message={`${t('friendProfile.privateTitle')} — ${description}`}
+            />
+          </GlassCard>
+        );
+      })() : null}
 
       {daysQuery.data ? (
         <>
@@ -211,6 +260,15 @@ export function FriendProfilePage() {
               </div>
             )}
           </GlassCard>
+
+          {daysQuery.data.allowedDates.length === 0 ? (
+            <GlassCard className="p-6 text-center">
+              <EmptyState
+                icon={<CalendarOff className="h-5 w-5" />}
+                message={`${t('friendProfile.noDaysTitle')} — ${t('friendProfile.noDaysDescription', { month: selectedMonth })}`}
+              />
+            </GlassCard>
+          ) : null}
 
           {view ? (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

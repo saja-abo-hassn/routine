@@ -431,6 +431,8 @@ async function setupSocialTestApp(rateLimitOverrides?: {
 
   return {
     app,
+    userRepo,
+    socialRepo,
     alice,
     bob,
     stranger,
@@ -722,5 +724,137 @@ describe('Profile, Friends, Server-Enforced Sharing & Notifications API', () => 
       .set('Authorization', `Bearer ${tokenB}`)
       .send({ dateKey: '2026-12-28', reaction: 'clap', message: 'Spam' });
     expect(enc2.status).toBe(429);
+  });
+
+  it('rejects incomplete enabled share policies while keeping stop-sharing open, and enforces allowed friend vs disallowed friend vs non-friend on shared-days', async () => {
+    const { app, userRepo, socialRepo, alice, bob, stranger, tokenA, tokenB, tokenC } =
+      await setupSocialTestApp();
+
+    const dave = await userRepo.create({
+      fullName: 'Dave Disallowed',
+      email: 'dave@routine.test',
+      passwordHash: 'hash',
+      preferredLanguage: 'en',
+      timezone: 'UTC',
+    });
+    const tokenD = signAccessToken({ sub: dave.id, email: dave.email }, SECRET, '15m');
+
+    // Accept friendships: Alice <-> Bob (allowed) and Alice <-> Dave (disallowed)
+    const bobReq = await socialRepo.createFriendship({
+      requesterId: bob.id,
+      recipientId: alice.id,
+      status: 'pending',
+    });
+    await socialRepo.acceptFriendship(bobReq.id, new Date());
+
+    const daveReq = await socialRepo.createFriendship({
+      requesterId: dave.id,
+      recipientId: alice.id,
+      status: 'pending',
+    });
+    await socialRepo.acceptFriendship(daveReq.id, new Date());
+
+    // Attempting to save an enabled policy without days or without items must return 400
+    const missingDaysRes = await request(app)
+      .put(`/api/v1/social/share-policies/${bob.id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        enabled: true,
+        shareRoutine: true,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'none',
+        allowedWeekdays: [],
+        allowedDates: [],
+      });
+    expect(missingDaysRes.status).toBe(400);
+
+    const missingContentRes = await request(app)
+      .put(`/api/v1/social/share-policies/${bob.id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        enabled: true,
+        shareRoutine: false,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'dates',
+        allowedWeekdays: [],
+        allowedDates: ['2026-12-30'],
+      });
+    expect(missingContentRes.status).toBe(400);
+
+    // Valid share policy for Bob only (explicit date)
+    const validSave = await request(app)
+      .put(`/api/v1/social/share-policies/${bob.id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        enabled: true,
+        shareRoutine: true,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'dates',
+        allowedWeekdays: [],
+        allowedDates: ['2026-12-30'],
+      });
+    expect(validSave.status).toBe(200);
+
+    // Legacy incomplete policy saved directly in DB (dayMode='none') still returns 403 SHARING_DISABLED (78 bytes)
+    await socialRepo.upsertSharePolicy(alice.id, dave.id, {
+      enabled: true,
+      shareRoutine: true,
+      goalsScope: 'none',
+      allowedPillars: [],
+      allowedGoalIds: [],
+      dayMode: 'none',
+      allowedWeekdays: [],
+      allowedDates: [],
+    });
+
+    // 1) Allowed friend (Bob) succeeds with allowedDates
+    const allowedDaysRes = await request(app)
+      .get(`/api/v1/social/friends/${alice.id}/shared-days?month=2026-12`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(allowedDaysRes.status).toBe(200);
+    expect(allowedDaysRes.body.allowedDates).toEqual(['2026-12-30']);
+
+    // 2) Disallowed friend (Dave) receives 403 SHARING_DISABLED
+    const disallowedFriendRes = await request(app)
+      .get(`/api/v1/social/friends/${alice.id}/shared-days?month=2026-12`)
+      .set('Authorization', `Bearer ${tokenD}`);
+    expect(disallowedFriendRes.status).toBe(403);
+    expect(disallowedFriendRes.body.error.code).toBe('SHARING_DISABLED');
+
+    // 3) Non-friend (Eve / stranger) receives 403 NOT_FRIENDS
+    const nonFriendRes = await request(app)
+      .get(`/api/v1/social/friends/${alice.id}/shared-days?month=2026-12`)
+      .set('Authorization', `Bearer ${tokenC}`);
+    expect(nonFriendRes.status).toBe(403);
+    expect(nonFriendRes.body.error.code).toBe('NOT_FRIENDS');
+    expect(stranger.id).not.toBe(alice.id);
+
+    // Stopping sharing is always allowed even with empty selections
+    const stopRes = await request(app)
+      .put(`/api/v1/social/share-policies/${bob.id}`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        enabled: false,
+        shareRoutine: false,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'none',
+        allowedWeekdays: [],
+        allowedDates: [],
+      });
+    expect(stopRes.status).toBe(200);
+
+    const afterStopRes = await request(app)
+      .get(`/api/v1/social/friends/${alice.id}/shared-days?month=2026-12`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(afterStopRes.status).toBe(403);
+    expect(afterStopRes.body.error.code).toBe('SHARING_DISABLED');
   });
 });

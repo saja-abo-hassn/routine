@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AvatarUrlSchema, UpdateProfileSchema, UsernameSchema } from './auth.js';
 import {
   CreateEncouragementSchema,
+  isSharePolicyComplete,
   SendFriendRequestSchema,
   UpsertSharePolicySchema,
 } from './social.js';
@@ -63,6 +64,71 @@ describe('Profile & Social schemas', () => {
         allowedGoalIds: ['invalid_key'],
       }).success,
     ).toBe(false);
+
+    // Incomplete enabled policies (missing content or missing days) must be rejected
+    expect(
+      UpsertSharePolicySchema.safeParse({
+        enabled: true,
+        shareRoutine: true,
+        goalsScope: 'none',
+        dayMode: 'none',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      UpsertSharePolicySchema.safeParse({
+        enabled: true,
+        shareRoutine: false,
+        goalsScope: 'none',
+        dayMode: 'dates',
+        allowedDates: ['2026-12-28'],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      UpsertSharePolicySchema.safeParse({
+        enabled: true,
+        shareRoutine: true,
+        dayMode: 'dates',
+        allowedDates: [],
+      }).success,
+    ).toBe(false);
+
+    // Disabling sharing is always allowed regardless of empty content/days
+    expect(
+      UpsertSharePolicySchema.safeParse({
+        enabled: false,
+        shareRoutine: false,
+        goalsScope: 'none',
+        dayMode: 'none',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      isSharePolicyComplete({
+        enabled: true,
+        shareRoutine: true,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'none',
+        allowedWeekdays: [],
+        allowedDates: [],
+      }),
+    ).toBe(false);
+
+    expect(
+      isSharePolicyComplete({
+        enabled: true,
+        shareRoutine: true,
+        goalsScope: 'none',
+        allowedPillars: [],
+        allowedGoalIds: [],
+        dayMode: 'dates',
+        allowedWeekdays: [],
+        allowedDates: ['2026-12-28'],
+      }),
+    ).toBe(true);
   });
 
   it('validates quick encouragement reactions and message length', () => {

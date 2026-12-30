@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isSharePolicyComplete } from '@routine/shared';
 import {
   Ban,
   Check,
@@ -45,6 +46,8 @@ export function FriendsPage() {
   const friendsQuery = useQuery({
     queryKey: queryKeys.social.friends,
     queryFn: socialApi.listFriends,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const searchQuery = useQuery({
@@ -54,9 +57,7 @@ export function FriendsPage() {
   });
 
   const invalidateSocial = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.social.friends });
-    void queryClient.invalidateQueries({ queryKey: ['social', 'search'] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.social.notifications });
+    void queryClient.invalidateQueries({ queryKey: ['social'] });
   };
 
   const sendRequestMutation = useMutation({
@@ -200,11 +201,13 @@ export function FriendsPage() {
                       </p>
                     ) : null}
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      <Badge tone={friend.mySharePolicy.enabled ? 'success' : 'neutral'}>
-                        {friend.mySharePolicy.enabled
-                          ? t('friends.sharingActive')
-                          : t('friends.sharingOff')}
-                      </Badge>
+                      {!friend.mySharePolicy.enabled ? (
+                        <Badge tone="neutral">{t('friends.sharingOff')}</Badge>
+                      ) : isSharePolicyComplete(friend.mySharePolicy) ? (
+                        <Badge tone="success">{t('friends.sharingActive')}</Badge>
+                      ) : (
+                        <Badge tone="warning">{t('friends.sharingIncomplete')}</Badge>
+                      )}
                       {friend.theyShareWithMe ? (
                         <Badge tone="violet">{t('friends.friendSharesWithYou')}</Badge>
                       ) : null}
