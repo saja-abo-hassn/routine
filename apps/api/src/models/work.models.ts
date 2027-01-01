@@ -73,7 +73,7 @@ const WorkAppointmentSchema = new Schema<WorkAppointmentDocument>(
     startAt: { type: Date, required: true },
     endAt: { type: Date, required: true },
     remindAt: { type: Date, required: true },
-    locationOrLink: { type: String, default: null, maxlength: 240 },
+    locationOrLink: { type: String, default: null, maxlength: 1000 },
     notes: { type: String, default: null, maxlength: 500 },
     reminderMinutesBefore: { type: Number, default: 15, min: 0, max: 1440 },
     reminderChannel: { type: String, enum: ['in_app', 'email', 'both'], default: 'in_app' },

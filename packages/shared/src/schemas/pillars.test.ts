@@ -31,13 +31,34 @@ describe('Pillar schemas', () => {
     expect(parsed.workoutDaysPerWeek).toBe(3);
   });
 
-  it('rejects appointments ending before or at start time', () => {
+  it('rejects appointments ending before or at start time and allows long meeting links up to 1000 chars', () => {
     expect(
       CreateAppointmentSchema.safeParse({
         title: 'Design sync',
         dateKey: '2026-12-06',
         startTime: '14:00',
         endTime: '13:30',
+      }).success,
+    ).toBe(false);
+
+    const teamsUrl = `https://teams.microsoft.com/l/meetup-join/${'A'.repeat(320)}`;
+    expect(
+      CreateAppointmentSchema.safeParse({
+        title: 'Freelance Session',
+        dateKey: '2027-01-06',
+        startTime: '11:00',
+        endTime: '12:00',
+        locationOrLink: teamsUrl,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      CreateAppointmentSchema.safeParse({
+        title: 'Too long',
+        dateKey: '2027-01-06',
+        startTime: '11:00',
+        endTime: '12:00',
+        locationOrLink: `https://example.com/${'A'.repeat(1000)}`,
       }).success,
     ).toBe(false);
   });

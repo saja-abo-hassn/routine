@@ -33,7 +33,7 @@ const RoutineBlockSchema = new Schema<RoutineBlockSubdoc>(
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
     title: { type: String, required: true, trim: true, maxlength: 140 },
-    notes: { type: String, default: null, maxlength: 400 },
+    notes: { type: String, default: null, maxlength: 1000 },
     linkedPillar: {
       type: String,
       enum: ['none', 'health', 'work', 'spiritual', 'self_care', 'culture'],
@@ -105,7 +105,7 @@ const RoutineTemplateBlockSchema = new Schema<RoutineTemplateBlockSubdoc>(
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
     title: { type: String, required: true, trim: true, maxlength: 140 },
-    notes: { type: String, default: null, maxlength: 400 },
+    notes: { type: String, default: null, maxlength: 1000 },
     linkedPillar: {
       type: String,
       enum: ['none', 'health', 'work', 'spiritual', 'self_care', 'culture'],

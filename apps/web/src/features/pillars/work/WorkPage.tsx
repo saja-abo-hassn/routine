@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReminderChannel, TaskPriority } from '@routine/shared';
 import {
+  AlertCircle,
   Bell,
   Briefcase,
   Calendar as CalendarIcon,
@@ -12,7 +13,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -43,6 +44,58 @@ import { invalidateRoutineSync } from '../syncQueries';
 const REMINDER_MINUTES = [0, 5, 10, 15, 30, 60, 1440] as const;
 const REMINDER_CHANNELS: readonly ReminderChannel[] = ['in_app', 'email', 'both'];
 const PAGE_SIZE = 12;
+const MAX_APPOINTMENT_LOCATION_LENGTH = 1000;
+
+function computeNextEndTime(nextStart: string, currentEnd: string): string {
+  if (!nextStart || (currentEnd && nextStart < currentEnd)) {
+    return currentEnd;
+  }
+  const [hoursStr, minutesStr] = nextStart.split(':');
+  const hours = Number(hoursStr);
+  const minutes = Number(minutesStr);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+    return currentEnd;
+  }
+  const totalMinutes = hours * 60 + minutes;
+  if (totalMinutes >= 23 * 60 + 59) {
+    return currentEnd;
+  }
+  const nextTotal = Math.min(23 * 60 + 59, totalMinutes + 60);
+  return `${String(Math.floor(nextTotal / 60)).padStart(2, '0')}:${String(nextTotal % 60).padStart(2, '0')}`;
+}
+
+function validateAppointmentFields(
+  title: string,
+  dateKey: string,
+  start: string,
+  end: string,
+  location: string,
+  t: (key: string) => string,
+): string | null {
+  if (!title.trim()) return t('work.appointments.missingTitle');
+  if (!dateKey) return t('work.appointments.missingDate');
+  if (end <= start) {
+    return end === '00:00'
+      ? t('work.appointments.midnightTimeHint')
+      : t('work.appointments.invalidTimeRange');
+  }
+  if (location.trim().length > MAX_APPOINTMENT_LOCATION_LENGTH) {
+    return t('work.appointments.locationTooLong');
+  }
+  return null;
+}
+
+function extractMutationError(error: unknown, fallback: string): string {
+  if (!error || typeof error !== 'object') return fallback;
+  const data = (
+    error as {
+      response?: {
+        data?: { error?: { message?: string; details?: Array<{ message?: string }> } };
+      };
+    }
+  ).response?.data?.error;
+  return data?.details?.[0]?.message ?? data?.message ?? fallback;
+}
 
 export function WorkPage() {
   const { t, i18n } = useTranslation('pillars');
@@ -154,6 +207,8 @@ export function WorkPage() {
   const [reminderMinutesBefore, setReminderMinutesBefore] =
     useState<(typeof REMINDER_MINUTES)[number]>(15);
   const [reminderChannel, setReminderChannel] = useState<ReminderChannel>('in_app');
+  const [apptFormError, setApptFormError] = useState<string | null>(null);
+  const [apptSuccessDate, setApptSuccessDate] = useState<string | null>(null);
 
   // Edit appointment modal state
   const [editingAppt, setEditingAppt] = useState<WorkAppointmentItem | null>(null);
@@ -162,6 +217,15 @@ export function WorkPage() {
   const [editApptStartTime, setEditApptStartTime] = useState('10:00');
   const [editApptEndTime, setEditApptEndTime] = useState('11:00');
   const [editApptLocation, setEditApptLocation] = useState('');
+  const [editApptError, setEditApptError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setApptFormError(null);
+  }, [apptTitle, apptDate, startTime, endTime, locationOrLink]);
+
+  useEffect(() => {
+    setEditApptError(null);
+  }, [editApptTitle, editApptDate, editApptStartTime, editApptEndTime, editApptLocation]);
 
   const openEditApptModal = (appt: WorkAppointmentItem) => {
     setEditingAppt(appt);
@@ -170,6 +234,7 @@ export function WorkPage() {
     setEditApptStartTime(appt.startTime);
     setEditApptEndTime(appt.endTime);
     setEditApptLocation(appt.locationOrLink ?? '');
+    setEditApptError(null);
   };
 
   const handleSelectDate = (dateKey: string) => {
@@ -195,6 +260,8 @@ export function WorkPage() {
       const scheduledMonthKey = getMonthKey(scheduledDateKey);
       setApptTitle('');
       setLocationOrLink('');
+      setApptFormError(null);
+      setApptSuccessDate(scheduledDateKey);
       if (scheduledMonthKey !== visibleMonth) {
         setVisibleMonth(scheduledMonthKey);
       }
@@ -259,7 +326,20 @@ export function WorkPage() {
 
   const handleAddAppt = (event: FormEvent) => {
     event.preventDefault();
-    if (!apptTitle.trim() || !apptDate || endTime <= startTime) return;
+    setApptSuccessDate(null);
+    const validationError = validateAppointmentFields(
+      apptTitle,
+      apptDate,
+      startTime,
+      endTime,
+      locationOrLink,
+      t,
+    );
+    if (validationError) {
+      setApptFormError(validationError);
+      return;
+    }
+    setApptFormError(null);
     createApptMutation.mutate();
   };
 
@@ -599,7 +679,11 @@ export function WorkPage() {
                 label={t('work.appointments.startTime')}
                 type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setStartTime(nextStart);
+                  setEndTime((prevEnd) => computeNextEndTime(nextStart, prevEnd));
+                }}
                 required
               />
               <Input
@@ -655,6 +739,37 @@ export function WorkPage() {
                   onChange={(e) => setLocationOrLink(e.target.value)}
                 />
               </div>
+
+              {apptFormError || createApptMutation.isError ? (
+                <div className="sm:col-span-2">
+                  <p
+                    role="alert"
+                    className="m-0 flex items-start gap-2 rounded-xl border border-[var(--color-danger)]/35 bg-[var(--color-danger-soft)] p-3 text-xs font-bold leading-relaxed text-[var(--color-danger)]"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {apptFormError ??
+                        extractMutationError(
+                          createApptMutation.error,
+                          t('work.appointments.saveError'),
+                        )}
+                    </span>
+                  </p>
+                </div>
+              ) : null}
+
+              {apptSuccessDate && !apptFormError && !createApptMutation.isError ? (
+                <div className="sm:col-span-2">
+                  <p
+                    role="status"
+                    className="m-0 rounded-xl border border-[var(--color-success)]/35 bg-[var(--color-success-soft)] p-3 text-xs font-bold text-[var(--color-success)] tabular-nums"
+                  >
+                    {t('work.appointments.createdSuccess', {
+                      date: formatReadableDate(apptSuccessDate, language),
+                    })}
+                  </p>
+                </div>
+              ) : null}
 
               <div className="sm:col-span-2">
                 <Button type="submit" isLoading={createApptMutation.isPending} className="w-full">
@@ -816,7 +931,19 @@ export function WorkPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!editApptTitle.trim() || editApptEndTime <= editApptStartTime) return;
+            const validationError = validateAppointmentFields(
+              editApptTitle,
+              editApptDate,
+              editApptStartTime,
+              editApptEndTime,
+              editApptLocation,
+              t,
+            );
+            if (validationError) {
+              setEditApptError(validationError);
+              return;
+            }
+            setEditApptError(null);
             updateApptMutation.mutate();
           }}
           className="flex flex-col gap-4"
@@ -839,7 +966,11 @@ export function WorkPage() {
               label={t('work.appointments.startTime')}
               type="time"
               value={editApptStartTime}
-              onChange={(e) => setEditApptStartTime(e.target.value)}
+              onChange={(e) => {
+                const nextStart = e.target.value;
+                setEditApptStartTime(nextStart);
+                setEditApptEndTime((prevEnd) => computeNextEndTime(nextStart, prevEnd));
+              }}
               required
             />
             <Input
@@ -855,6 +986,18 @@ export function WorkPage() {
             value={editApptLocation}
             onChange={(e) => setEditApptLocation(e.target.value)}
           />
+          {editApptError || updateApptMutation.isError ? (
+            <p
+              role="alert"
+              className="m-0 flex items-start gap-2 rounded-xl border border-[var(--color-danger)]/35 bg-[var(--color-danger-soft)] p-3 text-xs font-bold leading-relaxed text-[var(--color-danger)]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {editApptError ??
+                  extractMutationError(updateApptMutation.error, t('work.appointments.saveError'))}
+              </span>
+            </p>
+          ) : null}
           <div className="flex flex-wrap-reverse justify-end gap-2">
             <Button variant="ghost" onClick={() => setEditingAppt(null)}>
               {t('common.cancel')}

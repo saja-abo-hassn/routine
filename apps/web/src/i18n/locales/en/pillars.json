@@ -136,7 +136,14 @@
         "60": "1 hour before",
         "1440": "1 day before"
       },
-      "empty": "No appointments on this date."
+      "empty": "No appointments on this date.",
+      "invalidTimeRange": "End time must be after start time.",
+      "midnightTimeHint": "End time (12:00 AM is midnight) must be after start time — choose 12:00 PM for noon.",
+      "missingTitle": "Please enter an appointment title.",
+      "missingDate": "Please choose an appointment date.",
+      "locationTooLong": "Location or meeting link is too long (max 1000 characters).",
+      "saveError": "Could not schedule the appointment. Please check the fields and try again.",
+      "createdSuccess": "Appointment scheduled for {{date}}."
     }
   },
   "spiritual": {

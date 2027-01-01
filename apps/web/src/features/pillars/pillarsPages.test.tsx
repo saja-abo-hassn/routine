@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -526,5 +526,64 @@ describe('5 Pillar Workspace Pages', () => {
     });
     expect(highlightedDay).toHaveAttribute('data-has-appointments', 'true');
     expect(highlightedDay.className).toContain('bg-[var(--calendar-appt-bg)]');
+  });
+
+  it('auto-adjusts end time after start time, shows clear midnight hint on invalid range, and allows long meeting links', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(workApi, 'getCalendar').mockResolvedValue({ monthKey: '2027-01', days: [] });
+    vi.spyOn(workApi, 'listTasks').mockResolvedValue([]);
+    vi.spyOn(workApi, 'listAppointments').mockResolvedValue([]);
+    vi.spyOn(workApi, 'getDueReminders').mockResolvedValue([]);
+
+    const longMeetingUrl = `https://teams.microsoft.com/l/meetup-join/${'A'.repeat(320)}`;
+    const createApptSpy = vi.spyOn(workApi, 'createAppointment').mockResolvedValue({
+      id: 'appt-teams',
+      title: 'Freelance Session',
+      dateKey: '2027-01-06',
+      startTime: '11:00',
+      endTime: '12:00',
+      locationOrLink: longMeetingUrl,
+      notes: null,
+      reminderMinutesBefore: 15,
+      reminderChannel: 'both',
+      reminderAcknowledged: false,
+      status: 'scheduled',
+    });
+
+    renderPage(<WorkPage />);
+
+    const startInput = await screen.findByLabelText('Start');
+    const endInput = screen.getByLabelText('End');
+
+    // Moving Start to 11:00 automatically advances default End (11:00) to 12:00 (noon)
+    fireEvent.change(startInput, { target: { value: '11:00' } });
+    expect(endInput).toHaveValue('12:00');
+
+    // Simulating the 12:00 AM ('00:00') mistake shows a clear validation alert and does NOT call API
+    await user.type(screen.getByLabelText('Appointment Title'), 'Freelance Session');
+    fireEvent.change(endInput, { target: { value: '00:00' } });
+    await user.click(screen.getByRole('button', { name: 'Schedule Appointment' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('12:00 AM is midnight');
+    expect(createApptSpy).not.toHaveBeenCalled();
+
+    // Correcting End to 12:00 (noon) + pasting long meeting URL succeeds cleanly
+    fireEvent.change(endInput, { target: { value: '12:00' } });
+    fireEvent.change(screen.getByLabelText('Location or Link'), {
+      target: { value: longMeetingUrl },
+    });
+    await user.click(screen.getByRole('button', { name: 'Schedule Appointment' }));
+
+    await waitFor(() =>
+      expect(createApptSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Freelance Session',
+          startTime: '11:00',
+          endTime: '12:00',
+          locationOrLink: longMeetingUrl,
+        }),
+      ),
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Appointment scheduled for');
   });
 });
